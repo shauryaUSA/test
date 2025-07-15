@@ -1,0 +1,50 @@
+#pragma once
+#include <cstdint>
+#include <vector>
+#include <string>
+
+{% for name, values in enums.items() %}
+enum class {{ name }} : uint8_t {
+{% for key, value in values.items() %}
+    {{ key }} = {{ value }},
+{% endfor %}
+};
+{% endfor %}
+
+{% for msg_name, fields in messages.items() %}
+{% set has_groups = fields | selectattr('type', 'equalto', 'group') | list | length > 0 %}
+{% set has_bitfield = fields | selectattr('type', 'equalto', 'bitfield') | list | length > 0 %}
+
+class {{ msg_name }} {
+public:
+    {% for field in fields %}
+    {% if field.type == 'group' %}
+    class {{ field.name }} {
+    public:
+        {% for group_field in field.fields %}
+        {% if '[' in group_field.type %}
+        {{ group_field.type.split('[')[0] }} {{ group_field.name }}[{{ group_field.type.split('[')[1] | replace(']', '') }}];
+        {% else %}
+        {{ group_field.type }} {{ group_field.name }};
+        {% endif %}
+        {% endfor %}
+    };
+    std::vector<{{ field.name }}> {{ field.name }}_rows;
+    {% elif field.type == 'bitfield' %}
+    class {{ field.name }} {
+    public:
+        {% for bit_field in field.fields %}
+        bool has_{{ bit_field.name }} = false;
+        {{ bit_field.type }} {{ bit_field.name }};
+        {% endfor %}
+    } {{ field.name }};
+    {% else %}
+    {% if '[' in field.type %}
+    {{ field.type.split('[')[0] }} {{ field.name }}[{{ field.type.split('[')[1] | replace(']', '') }}];
+    {% else %}
+    {{ field.type }} {{ field.name }};
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+};
+{% endfor %}

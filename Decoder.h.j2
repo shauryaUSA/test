@@ -1,0 +1,46 @@
+#pragma once
+#include "Msgs.h"
+#include <cstring>
+
+class Decoder {
+public:
+    template<typename T>
+    static bool decode(const char* buffer, int& offset, T& value, int buffer_size) {
+        if (offset + sizeof(T) > buffer_size) {
+            return false;
+        }
+        memcpy(&value, buffer + offset, sizeof(T));
+        offset += sizeof(T);
+        return true;
+    }
+
+    {% for msg_name, fields in messages.items() %}
+    static bool decode(const char* buffer, int buffer_size, {{ msg_name }}& msg) {
+        int offset = 0;
+        {% for field in fields %}
+        {% if field.type == 'group' %}
+        {{ field.count }} num_{{ field.name }};
+        if (!decode(buffer, offset, num_{{ field.name }}, buffer_size)) return false;
+        msg.{{ field.name }}_rows.resize(num_{{ field.name }});
+        for (int i = 0; i < num_{{ field.name }}; ++i) {
+            {% for group_field in field.fields %}
+            if (!decode(buffer, offset, msg.{{ field.name }}_rows[i].{{ group_field.name }}, buffer_size)) return false;
+            {% endfor %}
+        }
+        {% elif field.type == 'bitfield' %}
+        uint8_t bitfield;
+        if (!decode(buffer, offset, bitfield, buffer_size)) return false;
+        {% for bit_field in field.fields %}
+        if (bitfield & (1 << {{ loop.index0 }})) {
+            msg.{{ field.name }}.has_{{ bit_field.name }} = true;
+            if (!decode(buffer, offset, msg.{{ field.name }}.{{ bit_field.name }}, buffer_size)) return false;
+        }
+        {% endfor %}
+        {% else %}
+        if (!decode(buffer, offset, msg.{{ field.name }}, buffer_size)) return false;
+        {% endif %}
+        {% endfor %}
+        return true;
+    }
+    {% endfor %}
+};
