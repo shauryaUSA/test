@@ -1,36 +1,76 @@
 #ifndef SCENE_H
 #define SCENE_H
 
+#include <memory>
 #include <string>
 #include <vector>
-#include <memory> // For std::shared_ptr
 
-// Assuming 'include/' is an include path for the compiler
-#include "hittable_list.h" 
-#include "math/vector.h"   // For Point3, Color
-#include "material.h"      // For Material, Lambertian, Metal, Dielectric, PBRMaterial
+#include "bvh.h"
+#include "hittable_list.h"
+#include "material.h"
+#include "quad.h"
+#include "sphere.h"
 
-// Forward declare for shared_ptr usage if Material definition is not needed directly in Scene struct
-// class Hittable; 
-// class Material; // Already forward declared in hittable.h if needed there
+// Radiance arriving from rays that escape the scene.
+struct Environment {
+    enum class Type { Constant, Sky } type = Type::Constant;
+    Color color{0, 0, 0};       // Constant
+    Color horizon{1, 1, 1};     // Sky: gradient horizon -> zenith (below horizon = horizon)
+    Color zenith{0.5, 0.7, 1.0};
 
-struct Scene {
-    std::string name;
-    HittableList world; // Stores the objects of the scene
-    Point3 default_lookfrom;
-    Point3 default_lookat;
-    float default_vfov;
-    Point3 light_position; // Renamed from LIGHT_POSITION to be part of the scene
-    Color light_color;    // Renamed from LIGHT_COLOR to be part of the scene
-
-    Scene(std::string n, Point3 lf, Point3 la, float fov, Point3 lp, Color lc)
-        : name(std::move(n)), default_lookfrom(lf), default_lookat(la), default_vfov(fov),
-          light_position(lp), light_color(lc) {}
-    
-    // Method to add objects, makes scene setup cleaner
-    void add(const std::shared_ptr<Hittable>& object) {
-        world.add(object);
+    Color eval(const Vec3& unit_dir) const {
+        if (type == Type::Constant) return color;
+        double t = clamp(unit_dir.y(), 0.0, 1.0);
+        return (1.0 - t) * horizon + t * zenith;
     }
+};
+
+struct CameraSettings {
+    Point3 lookfrom{0, 0, 1};
+    Point3 lookat{0, 0, 0};
+    Vec3 vup{0, 1, 0};
+    double vfov = 40.0;
+    double aperture = 0.0;
+    double focus_dist = 0.0;  // 0 = distance lookfrom->lookat
+};
+
+class Scene {
+public:
+    std::string name;
+    HittableList objects;                          // all primitives
+    std::vector<std::shared_ptr<Hittable>> lights; // emissive primitives (subset of objects)
+    Environment env;
+    CameraSettings camera;
+    double aspect = 16.0 / 9.0;  // default image aspect for this scene
+    int max_depth = 12;
+
+    void add(const std::shared_ptr<Hittable>& obj, const Material& mat) {
+        objects.add(obj);
+        if (mat.is_emissive()) lights.push_back(obj);
+        built_ = false;
+    }
+    void add_sphere(const Point3& c, double r, const std::shared_ptr<Material>& m) {
+        add(std::make_shared<Sphere>(c, r, m), *m);
+    }
+    void add_quad(const Point3& Q, const Vec3& u, const Vec3& v, const std::shared_ptr<Material>& m) {
+        add(std::make_shared<Quad>(Q, u, v, m), *m);
+    }
+
+    // Build the acceleration structure. Must be called before rendering.
+    void build() {
+        if (objects.objects_.empty()) bvh_.reset();
+        else bvh_ = std::make_shared<BVHNode>(objects.objects_);
+        built_ = true;
+    }
+    bool built() const { return built_; }
+
+    bool hit(const Ray& r, double t_min, double t_max, HitRecord& rec) const {
+        return bvh_ ? bvh_->hit(r, t_min, t_max, rec) : false;
+    }
+
+private:
+    std::shared_ptr<Hittable> bvh_;
+    bool built_ = false;
 };
 
 #endif // SCENE_H

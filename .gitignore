@@ -1,0 +1,8 @@
+build/
+build-*/
+*.ppm
+!verification/**/*.ppm
+screenshot_*.png
+/render.png
+.vscode/
+.idea/

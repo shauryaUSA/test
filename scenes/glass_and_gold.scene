@@ -1,0 +1,22 @@
+# A small studio scene: hollow glass sphere, tinted glass, rough gold, under a quad softbox.
+name glass_and_gold
+aspect 16 9
+depth 16
+camera lookfrom 0 1.2 5 lookat 0 0.6 0 vfov 35 aperture 0.04 focus 5
+background sky 0.05 0.05 0.06  0.02 0.02 0.03
+
+material floor    pbr        0.6 0.6 0.6  0.0 0.6
+material softbox  emissive   8 8 8
+material glass    dielectric 1.5
+material green_gl dielectric 1.5  0.6 0.95 0.7
+material gold     metal      1.0 0.78 0.34 0.15
+material copper   pbr        0.95 0.64 0.54  1.0 0.45
+
+quad -50 0 -50   100 0 0   0 0 100   floor       # large floor plane
+quad -1.5 3.5 -1   3 0 0   0 0 2     softbox     # faces down
+
+sphere -1.3 0.6 0   0.6    glass
+sphere -1.3 0.6 0  -0.55   glass                # hollow glass shell (negative radius)
+sphere  0.0 0.6 -0.4 0.6   gold
+sphere  1.3 0.6 0   0.6    green_gl
+sphere  0.6 0.25 1.0 0.25  copper
