@@ -1,0 +1,43 @@
+Extra bias checks run with small throwaway programs linked against librtcore (sources below).
+1) NEE+MIS vs BSDF-only: 48x48, 16 independent seeds each; NEE 256 spp, BSDF-only 1024 spp.
+materials NEE  mean=0.344238 se=0.000049
+materials BSDF mean=0.344136 se=0.000147
+roughness NEE  mean=0.276985 se=0.000124
+roughness BSDF mean=0.277194 se=0.000143
+cornell NEE  mean=0.178008 se=0.000186
+cornell BSDF mean=0.177982 se=0.000193
+
+2) Glass (ior 1.5) sphere white furnace, env 0.5, 1024 spp, 4 seeds (ratio to env over central pixels):
+seed 1 mean/env=1.000010 min=0.998098 max=1.000262
+seed 2 mean/env=1.000014 min=0.999023 max=1.000362
+seed 3 mean/env=1.000011 min=0.999023 max=1.000422
+seed 4 mean/env=1.000013 min=0.999023 max=1.000311
+
+----- exp.cpp -----
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include "renderer.h"
+#include "scene_loader.h"
+double run(Scene& s,int W,int H,int spp,bool nee,uint64_t seed,int depth=-1){
+  RenderSettings rs; rs.width=W; rs.height=H; rs.seed=seed; rs.next_event_estimation=nee; rs.max_depth=depth;
+  Renderer r(s,rs,Camera(s.camera.lookfrom,s.camera.lookat,s.camera.vup,s.camera.vfov,double(W)/H,s.camera.aperture,s.camera.focus_dist));
+  r.render_samples(spp); double sum=0; for(auto&c:r.linear_image()) sum+=luminance(c); return sum/(W*H);}
+int main(int argc,char**argv){
+  std::string name=argv[1]; int spp_n=atoi(argv[2]), spp_b=atoi(argv[3]); int K=atoi(argv[4]);
+  Scene s; make_builtin_scene(name,s);
+  for(int mode=0;mode<2;++mode){ double a=0,q=0; double v[64];
+    for(int k=0;k<K;++k){ v[k]=run(s,48,48,mode==0?spp_n:spp_b,mode==0,5000+k+77*mode); a+=v[k]; }
+    a/=K; for(int k=0;k<K;++k) q+=(v[k]-a)*(v[k]-a);
+    printf("%s %s mean=%.6f se=%.6f\n",name.c_str(),mode==0?"NEE ":"BSDF",a,sqrt(q/(K-1)/K)); }
+}
+----- glass.cpp -----
+#include <cstdio>
+#include "renderer.h"
+int main(){ for(uint64_t seed: {1ull,2ull,3ull,4ull}){ Scene s; s.env.type=Environment::Type::Constant; s.env.color=Color(0.5); s.max_depth=256;
+ s.camera.lookfrom=Point3(0,0,4); s.camera.lookat=Point3(0,0,0); s.camera.vfov=40;
+ s.add_sphere(Point3(0,0,0),1.0,std::make_shared<Dielectric>(1.5)); s.build();
+ RenderSettings rs; rs.width=48; rs.height=48; rs.seed=seed; Renderer r(s,rs,Camera(s.camera.lookfrom,s.camera.lookat,s.camera.vup,40,1.0));
+ r.render_samples(1024); double sum=0,mx=0,mn=9; int n=0;
+ for(int y=0;y<48;++y)for(int x=0;x<48;++x){double nx=(x+.5)/48*2-1,ny=(y+.5)/48*2-1; if(nx*nx+ny*ny>.25)continue; double v=luminance(r.pixel(x,y)); sum+=v;n++; if(v>mx)mx=v; if(v<mn)mn=v;}
+ printf("seed %llu mean/env=%.6f min=%.6f max=%.6f\n",(unsigned long long)seed,sum/n/0.5,mn/0.5,mx/0.5);}}

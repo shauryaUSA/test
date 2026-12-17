@@ -1,0 +1,92 @@
+$ raytracer --headless --scene materials --width 440 --spp 512 --out images/materials.png
+scene=materials objects=7 lights=1 size=440x248 spp=512 nee=on
+  64/512 spp
+  128/512 spp
+  192/512 spp
+  256/512 spp
+  320/512 spp
+  384/512 spp
+  448/512 spp
+  512/512 spp
+time=11.37s  mean_linear_luminance=0.34397  nonfinite_pixels=0  discarded_samples=0
+wrote images/materials.png
+exit_code=0
+$ raytracer --headless --scene roughness --width 440 --spp 512 --out images/roughness.png
+scene=roughness objects=14 lights=1 size=440x248 spp=512 nee=on
+  64/512 spp
+  128/512 spp
+  192/512 spp
+  256/512 spp
+  320/512 spp
+  384/512 spp
+  448/512 spp
+  512/512 spp
+time=10.94s  mean_linear_luminance=0.27946  nonfinite_pixels=0  discarded_samples=0
+wrote images/roughness.png
+exit_code=0
+$ raytracer --headless --scene cornell --width 300 --spp 1024 --out images/cornell.png
+scene=cornell objects=8 lights=1 size=300x300 spp=1024 nee=on
+  128/1024 spp
+  256/1024 spp
+  384/1024 spp
+  512/1024 spp
+  640/1024 spp
+  768/1024 spp
+  896/1024 spp
+  1024/1024 spp
+time=71.22s  mean_linear_luminance=0.17779  nonfinite_pixels=0  discarded_samples=0
+wrote images/cornell.png
+exit_code=0
+$ raytracer --headless --scene random --width 400 --spp 256 --out images/random.png
+scene=random objects=486 lights=0 size=400x225 spp=256 nee=on
+  32/256 spp
+  64/256 spp
+  96/256 spp
+  128/256 spp
+  160/256 spp
+  192/256 spp
+  224/256 spp
+  256/256 spp
+time=13.43s  mean_linear_luminance=0.42171  nonfinite_pixels=0  discarded_samples=0
+wrote images/random.png
+exit_code=0
+$ raytracer --headless --scene scenes/glass_and_gold.scene --width 400 --spp 512 --out images/glass_and_gold.png
+scene=glass_and_gold objects=7 lights=1 size=400x225 spp=512 nee=on
+  64/512 spp
+  128/512 spp
+  192/512 spp
+  256/512 spp
+  320/512 spp
+  384/512 spp
+  448/512 spp
+  512/512 spp
+time=18.05s  mean_linear_luminance=0.19695  nonfinite_pixels=0  discarded_samples=0
+wrote images/glass_and_gold.png
+exit_code=0
+$ raytracer --headless --scene cornell --width 160 --spp 64 --out nee64.ppm
+scene=cornell objects=8 lights=1 size=160x160 spp=64 nee=on
+  8/64 spp
+  16/64 spp
+  24/64 spp
+  32/64 spp
+  40/64 spp
+  48/64 spp
+  56/64 spp
+  64/64 spp
+time=0.76s  mean_linear_luminance=0.17756  nonfinite_pixels=0  discarded_samples=0
+wrote nee64.ppm
+exit_code=0
+$ raytracer --headless --scene cornell --width 160 --spp 64 --no-nee --out bsdf64.ppm
+scene=cornell objects=8 lights=1 size=160x160 spp=64 nee=off
+  8/64 spp
+  16/64 spp
+  24/64 spp
+  32/64 spp
+  40/64 spp
+  48/64 spp
+  56/64 spp
+  64/64 spp
+time=0.72s  mean_linear_luminance=0.17733  nonfinite_pixels=0  discarded_samples=0
+wrote bsdf64.ppm
+exit_code=0
+$ (scratch tool) combine nee64.ppm + bsdf64.ppm side by side -> images/cornell_nee_vs_bsdf.png

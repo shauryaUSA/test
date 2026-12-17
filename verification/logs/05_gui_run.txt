@@ -1,0 +1,6 @@
+$ raytracer --scene materials --width 320 --frames 40 --capture verification/gui/gui_capture_materials.png
+OpenGL: 4.6.0 - Build 32.0.101.6733 (Intel(R) Graphics)
+captured framebuffer to verification/gui/gui_capture_materials.png
+frames=40 scene=materials spp=40 discarded_samples=0
+exit_code=0
+(the full 1280x720 capture was downscaled 4x with a box filter, to the 320x180 render resolution, as verification/gui/gui_capture_materials_quarter.png to keep the repository small)

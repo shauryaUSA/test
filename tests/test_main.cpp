@@ -177,6 +177,62 @@ void test_reflect_refract() {
         if ((s.wi - reflect(-wo, rec.normal)).length() > 1e-12 || !s.is_delta) all_tir = false;
     }
     check(all_tir, "dielectric: total internal reflection");
+
+    // Mirror metal: weight is the Schlick Fresnel of its F0 (tinted reflection).
+    Metal mirror(Color(0.9, 0.5, 0.2), 0.0);
+    HitRecord mrec;
+    mrec.normal = Vec3(0, 0, 1);
+    BsdfSample ms;
+    check(mirror.sample(Vec3(0, 0, 1), mrec, rng, ms) && ms.is_delta, "mirror sample is delta");
+    check_vec(ms.weight, Color(0.9, 0.5, 0.2), 1e-12, "mirror weight at normal incidence = F0");
+    check_vec(ms.wi, Vec3(0, 0, 1), 1e-12, "mirror reflects back at normal incidence");
+}
+
+// Camera geometry and image orientation.
+void test_camera() {
+    Rng rng(1);
+    // 90 degree vertical FOV, square: the top-centre ray is 45 degrees up.
+    Camera cam(Point3(0, 0, 0), Point3(0, 0, -1), Vec3(0, 1, 0), 90.0, 1.0);
+    check_vec(cam.get_ray(0.5, 0.5, rng).direction(), Vec3(0, 0, -1), 1e-12, "centre ray looks at lookat");
+    check_vec(cam.get_ray(0.5, 1.0, rng).direction(), unit_vector(Vec3(0, 1, -1)), 1e-12, "top edge ray (vfov/2 up)");
+    check_vec(cam.get_ray(0.0, 0.5, rng).direction(), unit_vector(Vec3(-1, 0, -1)), 1e-12, "left edge ray");
+    Camera wide(Point3(0, 0, 0), Point3(0, 0, -1), Vec3(0, 1, 0), 60.0, 2.0);
+    Vec3 d = wide.get_ray(1.0, 0.5, rng).direction();
+    check_near(d.x() / -d.z(), 2.0 * std::tan(degrees_to_radians(30)), 1e-12, "horizontal extent = aspect * tan(vfov/2)");
+
+    // Image row 0 is the top: sky (bright above, black below the horizon).
+    Scene s;
+    s.env.type = Environment::Type::Sky;
+    s.env.horizon = Color(0);
+    s.env.zenith = Color(1);
+    s.add_sphere(Point3(0, 0, -1000), 1.0, std::make_shared<Lambertian>(Color(0.5)));  // far away, tiny
+    s.build();
+    RenderSettings rs;
+    rs.width = 16; rs.height = 16;
+    Renderer r(s, rs, Camera(Point3(0, 0, 0), Point3(0, 0, -1), Vec3(0, 1, 0), 90.0, 1.0));
+    r.render_samples(4);
+    double top = 0, bottom = 0;
+    for (int x = 0; x < 16; ++x) { top += luminance(r.pixel(x, 0)); bottom += luminance(r.pixel(x, 15)); }
+    check(top > 5.0 && bottom < 1e-9, "row 0 of the image is the top (sky above, black below)");
+}
+
+void test_tonemap() {
+    check_near(linear_to_srgb(0.0), 0.0, 1e-12, "sRGB(0)");
+    check_near(linear_to_srgb(1.0), 1.0, 1e-12, "sRGB(1)");
+    check_near(linear_to_srgb(0.5), 0.7353569830524495, 1e-9, "sRGB(0.5)");
+    check_near(linear_to_srgb(0.002), 0.02584, 1e-9, "sRGB linear segment");
+    ToneSettings ts;
+    ts.srgb = false;
+    ts.op = ToneMap::Clamp;
+    check_vec(tonemap(Color(0.25, 2.0, -1.0), ts), Color(0.25, 1.0, 0.0), 1e-12, "clamp operator");
+    ts.op = ToneMap::Reinhard;
+    check_near(tonemap(Color(1.0), ts).x(), 0.5, 1e-12, "Reinhard(1) = 0.5");
+    ts.op = ToneMap::ACES;
+    check_near(tonemap(Color(1.0), ts).x(), 2.54 / 3.16, 1e-12, "ACES fit (1)");
+    check_near(tonemap(Color(0.0), ts).x(), 0.0, 1e-12, "ACES fit (0)");
+    ts.exposure = 2.0;
+    ts.op = ToneMap::Clamp;
+    check_near(tonemap(Color(0.25), ts).x(), 0.5, 1e-12, "exposure multiplies");
 }
 
 void test_schlick() {
@@ -212,6 +268,26 @@ void test_schlick() {
     double se = std::sqrt(0.04 * 0.96 / N);
     std::printf("  dielectric normal-incidence reflect fraction = %.5f (expected 0.04, se %.5f)\n", frac, se);
     check_near(frac, 0.04, 5 * se, "dielectric reflects with Schlick probability");
+
+    // Leaving the glass (front_face=false) at sin_i = 0.6: Schlick must be evaluated with
+    // the cosine on the less dense side (cos_t), so that R(exit at i) == R(enter at t).
+    {
+        HitRecord inside;
+        inside.normal = Vec3(0, 0, 1);
+        inside.front_face = false;
+        const double sin_i = 0.6, cos_i = 0.8;
+        const double sin_t = 1.5 * sin_i, cos_t = std::sqrt(1 - sin_t * sin_t);
+        const double expected = reflectance(cos_t, 1.5);
+        int refl = 0;
+        for (int i = 0; i < N; ++i) {
+            BsdfSample s;
+            glass.sample(Vec3(sin_i, 0, cos_i), inside, rng, s);
+            if (s.wi.z() > 0) ++refl;
+        }
+        double f = double(refl) / N, se2 = std::sqrt(expected * (1 - expected) / N);
+        std::printf("  dielectric exiting (sin_i=0.6) reflect fraction = %.5f (expected %.5f)\n", f, expected);
+        check_near(f, expected, 5 * se2, "dielectric exiting: Fresnel uses the transmitted-side cosine");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -417,9 +493,7 @@ void test_furnace() {
 
 // ---------------------------------------------------------------------------
 // NEE + MIS must be unbiased: same expected image as pure BSDF sampling.
-void nee_compare(const std::string& scene_name, int W, int H, int spp_nee, int spp_bsdf) {
-    Scene s;
-    make_builtin_scene(scene_name, s);
+void nee_compare_scene(const Scene& s, const std::string& scene_name, int W, int H, int spp_nee, int spp_bsdf) {
     const int K = 8;
     double m[2][K];
     for (int mode = 0; mode < 2; ++mode) {
@@ -452,10 +526,38 @@ void nee_compare(const std::string& scene_name, int W, int H, int spp_nee, int s
     check(se[0] < se[1] * 2, scene_name + ": NEE reduces (or does not blow up) variance");
 }
 
+void nee_compare(const std::string& scene_name, int W, int H, int spp_nee, int spp_bsdf) {
+    Scene s;
+    make_builtin_scene(scene_name, s);
+    nee_compare_scene(s, scene_name, W, H, spp_nee, spp_bsdf);
+}
+
+// Several lights of different size, shape and power (exercises light selection).
+Scene multi_light_scene() {
+    Scene s;
+    s.name = "multi-light";
+    s.env.type = Environment::Type::Constant;
+    s.env.color = Color(0.02);
+    s.camera.lookfrom = Point3(0, 2, 6);
+    s.camera.lookat = Point3(0, 0.5, 0);
+    s.camera.vfov = 45;
+    s.add_sphere(Point3(0, -1000, 0), 1000, std::make_shared<Lambertian>(Color(0.6)));
+    s.add_sphere(Point3(-1, 0.6, 0), 0.6, std::make_shared<PBRMaterial>(Color(0.2, 0.5, 0.8), 0.0, 0.4));
+    s.add_sphere(Point3(1, 0.6, 0), 0.6, std::make_shared<Metal>(Color(0.9, 0.7, 0.4), 0.5));
+    s.add_sphere(Point3(-3, 3, 1), 0.5, std::make_shared<DiffuseLight>(Color(12, 10, 8)));
+    s.add_sphere(Point3(3, 2, -1), 0.3, std::make_shared<DiffuseLight>(Color(5, 8, 20)));
+    s.add_quad(Point3(-0.5, 4, -0.5), Vec3(1, 0, 0), Vec3(0, 0, 1), std::make_shared<DiffuseLight>(Color(6)));
+    s.build();
+    return s;
+}
+
 void test_nee_mis() {
     nee_compare("cornell", 48, 48, 32, 128);
     nee_compare("materials", 64, 36, 32, 128);
     nee_compare("roughness", 64, 36, 32, 128);
+    Scene ml = multi_light_scene();
+    check(ml.lights.size() == 3, "multi-light scene has 3 lights");
+    nee_compare_scene(ml, "multi-light", 64, 36, 32, 128);
 }
 
 // ---------------------------------------------------------------------------
@@ -579,6 +681,8 @@ int main(int argc, char** argv) {
         {"quad", test_quad},
         {"reflect_refract", test_reflect_refract},
         {"schlick", test_schlick},
+        {"camera", test_camera},
+        {"tonemap", test_tonemap},
         {"ggx", test_ggx},
         {"bsdf_consistency", test_bsdf_consistency},
         {"furnace", test_furnace},

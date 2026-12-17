@@ -62,7 +62,7 @@ if(RT_BUILD_TESTS)
   target_link_libraries(rt_tests PRIVATE rtcore)
   target_compile_definitions(rt_tests PRIVATE RT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
-  foreach(group vector ray_sphere quad reflect_refract schlick ggx bsdf_consistency
+  foreach(group vector ray_sphere quad reflect_refract schlick camera tonemap ggx bsdf_consistency
                 furnace nee_mis render_sanity scene_file determinism)
     add_test(NAME ${group} COMMAND rt_tests ${group})
   endforeach()

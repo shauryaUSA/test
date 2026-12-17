@@ -18,7 +18,7 @@ A physically based, multithreaded CPU path tracer in C++17 with:
 - **Headless mode** writing PNG (stb_image_write) or PPM.
 - **Scenes**: 5 built-in scenes plus a small text scene format (`scenes/*.scene`).
 - **Tests** (CTest): vector math, ray/sphere and ray/quad intersection, reflect/refract,
-  Schlick, GGX normalization, BSDF sampling/eval/pdf consistency, white-furnace energy
+  Schlick (entering and exiting), camera geometry / image orientation, tone mapping, GGX normalization, BSDF sampling/eval/pdf consistency, white-furnace energy
   tests, NEE/MIS unbiasedness, render sanity (no NaN/Inf, not black), scene files,
   determinism, and an end-to-end CLI render.
 
@@ -126,9 +126,11 @@ Logs of the commands used to check this project are in [`verification/`](verific
 - `logs/03_ctest.txt`: full CTest run.
 - `logs/04_renders.txt`: headless renders of the images above (time, mean luminance,
   NaN/Inf counts).
-- `logs/05_gui_run.txt` + `gui/gui_capture_materials.png`: the viewer launched with
-  `--frames 40 --capture ...`. The PNG is a `glReadPixels` read of the window's back
-  buffer after 40 progressive frames (40 spp), so it shows what the GL path drew.
+- `logs/05_gui_run.txt` + `gui/gui_capture_materials_quarter.png`: the viewer launched with
+  `--frames 40 --capture ...`. The capture is a `glReadPixels` read of the window's back
+  buffer after 40 progressive frames (40 spp), downscaled 4x (to the render resolution), so it
+  shows what the GL path drew. Interactive controls (mouse/keys) were not exercised
+  automatically.
 - `logs/06_mutation_testing.txt`: mutation testing of the test suite (deliberate bugs
   injected into the math/material/integrator code, and which tests caught them).
 - `logs/07_nee_bias_experiment.txt`: extra NEE-vs-BSDF and glass-furnace runs with
@@ -145,7 +147,17 @@ What the physics tests check:
   uniform sampling; `pdf()` integrates to the probability that a sample is valid; and
   each sample weight equals `eval/pdf`.
 - **NEE + MIS is unbiased**: mean image radiance with light sampling equals that with
-  pure BSDF sampling (8 independent seeds each, compared using their standard errors).
+  pure BSDF sampling (8 independent seeds each, compared using their standard errors),
+  including a scene with three lights of different shapes and power.
+
+Mutation testing (`logs/06_mutation_testing.txt`): 28 deliberate bugs were injected
+(for example GGX D/G terms, pdfs, Fresnel, refraction sign, intersection root order, MIS
+weights, Russian roulette, light pdfs, camera FOV, sRGB curve, image flip). Round 1 killed
+22 of them. The 6 survivors led to new tests (exiting-dielectric Fresnel, a multi-light
+NEE scene, camera/orientation and tone-mapping tests, mirror tint). Round 2 re-ran those
+6 against the strengthened suite and all 6 were killed. (Only the survivors were re-run
+in round 2. The mutants were hand-picked, so this shows the tests are sensitive to these
+kinds of bugs; it does not prove the code is bug-free.)
 
 ## Known limitations / caveats
 
