@@ -78,6 +78,30 @@ MUTANTS = [
      "sub_fields=subs, size=nbytes,", "sub_fields=subs, size=0,"),
     ("generator: per-field endian override ignored", "generator.py",
      "e = spec.get(\"endian\", self.endian)", "e = self.endian"),
+    # --- added after the independent audit (its surviving mutants + new checks) ---
+    ("length limit 2^n instead of 2^n-1", "Encoder.h.j2",
+     "{{ 2 ** (8 * L.size) - 1 }}ull", "{{ 2 ** (8 * L.size) }}ull"),
+    ("decoder trusts group count (no remaining-input check)", "Decoder.h.j2",
+     "            if (detail::exceeds(count, r.remaining() / {{ f.row_size }}u)) return {{ fail }};\n", ""),
+    ("decoder does not bound reads by the length field", "Decoder.h.j2",
+     "            r.limit(message_end);\n", ""),
+    ("encoder writes a byte before the BadLength check", "Encoder.h.j2",
+     "        const std::size_t length_value = total -",
+     "        buf[0] = 0xAB;\n        const std::size_t length_value = total -"),
+    ("encoder writes a byte before validating", "Encoder.h.j2",
+     "        written = 0;\n", "        written = 0;\n        if (buf != nullptr && cap != 0) buf[0] = 0xAB;\n"),
+    ("encoder sets `written` on failure", "Encoder.h.j2",
+     "        written = 0;\n", "        written = 1;\n"),
+    ("generator: reserved static member names allowed", "generator.py",
+     "        if name in RESERVED_MEMBERS:", "        if False:"),
+    ("generator: kMax<Group> field allowed", "generator.py",
+     'if f.kind == "group" and f"kMax{f.name}" in names:', "if False:"),
+    ("generator: namespace std allowed", "generator.py",
+     '                if part == "std":', "                if False:"),
+    ("generator: 'constants' not reserved", "generator.py",
+     '"get_text", "std", "constants"})', '"get_text", "std"})'),
+    ("generator: missing schema file not caught", "generator.py",
+     "    except OSError as exc:\n        raise SchemaError", "    except KeyError as exc:\n        raise SchemaError"),
     ("optional fields decoded in reverse order", "Decoder.h.j2",
      "{% for s in f.sub_fields %}\n            if ((bits", "{% for s in f.sub_fields | reverse %}\n            if ((bits"),
 ]
@@ -115,6 +139,9 @@ def trial(cxx, mutate=None):
             r = run([exe], ROOT)
             if r.returncode != 0:
                 failed = [ln for ln in r.stdout.splitlines() if ln.startswith("[FAIL]")]
+                if not failed:  # died before reporting (crash, std::terminate, ...)
+                    tail = r.stdout.strip().splitlines()[-2:]
+                    return False, f"{src}: aborted with exit code {r.returncode}; last output {tail}"
                 return False, f"{src}: {len(failed)} failing test(s) e.g. {failed[:2]}"
         # Generator mutants are also run against the Python unit tests (template
         # mutants are not: the committed-headers check would kill them trivially).
@@ -132,13 +159,15 @@ def trial(cxx, mutate=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cxx", default="g++")
+    ap.add_argument("--only", help="run only mutants whose description contains this text")
     args = ap.parse_args()
     ok, detail = trial(args.cxx)
     print(f"control (unmodified): {'PASS' if ok else 'FAIL'} - {detail}")
     if not ok:
         return 1
     survivors = 0
-    for m in MUTANTS:
+    mutants = [m for m in MUTANTS if not args.only or args.only in m[0]]
+    for m in mutants:
         passed, detail = trial(args.cxx, m)
         if passed is None:
             status = "ERROR"
@@ -149,7 +178,7 @@ def main():
         else:
             status = "KILLED"
         print(f"mutant {m[0]!r}: {status} - {detail}")
-    print(f"{len(MUTANTS) - survivors}/{len(MUTANTS)} mutants killed")
+    print(f"{len(mutants) - survivors}/{len(mutants)} mutants killed")
     return 0 if survivors == 0 else 1
 
 

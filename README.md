@@ -69,7 +69,7 @@ compiles with `-Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion
 | CTest name        | What it runs |
 |-------------------|--------------|
 | `cpp_codec`       | `tests/test_codec.cpp` against `schema.yaml` |
-| `cpp_features`    | `tests/test_features.cpp` against `tests/schemas/features.yaml` (big endian, signed ints, per-field endian, excluded-self length, 2- and 3-byte bitmaps, uint16 counts, uint8 length overflow) |
+| `cpp_features`    | `tests/test_features.cpp` against `tests/schemas/features.yaml` (big endian, signed ints, per-field endian, excluded-self length, 2- and 3-byte bitmaps, uint16/uint32/uint64 counts, 64-bit enum, uint8 length exactly at 255/256/257) |
 | `cpp_legacy`      | `tests/test_legacy.cpp` against `tests/schemas/legacy.yaml` (the original schema, unchanged; covers the scenarios of the original `test.cpp`) |
 | `python_generator`| `python -m unittest discover -s tests` (schema validation, model, rendering, CLI, committed headers up to date) |
 
@@ -178,7 +178,15 @@ for their type, unknown or mismatched `enums.`/`constants.` references,
 duplicate enum values, signed `length`/`count` types, `max_count` above the
 count type's range, too few or more than 8 bitmap bytes, nested groups and
 bitfields, constants inside bitfields or groups, more than one length field,
-and variable-size fields before the length field. YAML pitfall: unquoted
+and variable-size fields before the length field. It also rejects names
+that the generated code needs for itself. Those are: messages or enums named
+`Status`, `Encoder`, `Decoder`, `detail`, `constants`, `std`, `to_string`,
+`is_valid`, `set_text` or `get_text`; fields named `kMinWireSize`,
+`kFixedWireSize` or `kMax<Group>` (for a group in the same message); any
+member named `std`; a group or bitfield member named like its generated
+struct (`<Name>Entry` / `<Name>Bits`); and a `std` namespace component. A
+missing or unreadable schema file is also reported as an error, with exit
+code 2. YAML pitfall: unquoted
 `On`/`Off`/`Yes`/`No` keys are YAML 1.1 booleans; the generator reports them
 as invalid identifiers.
 

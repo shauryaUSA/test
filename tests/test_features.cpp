@@ -56,6 +56,19 @@ void all_prefixes_truncated(const Bytes& wire) {
     CHECK(bad == 0);
 }
 
+// Encode must fail with `want` through the raw-buffer API and leave the
+// (amply sized) output buffer completely untouched.
+template <typename M>
+void encode_fails_untouched(const M& m, Status want) {
+    Bytes buf(Encoder::encoded_size(m) + 64, 0xEE);
+    std::size_t written = 77;
+    CHECK_STATUS(Encoder::encode(m, buf.data(), buf.size(), written), want);
+    CHECK(written == 0);
+    bool untouched = true;
+    for (std::uint8_t b : buf) untouched = untouched && b == 0xEE;
+    CHECK(untouched);
+}
+
 template <typename M>
 Status decode_status(const Bytes& w) {
     M m;
@@ -397,6 +410,156 @@ TEST(framed_golden_and_limits) {
     all_prefixes_truncated<Framed>(wire);
 }
 
+// ---------------------------------------------------------------- BigCounts (uint32/uint64 counts, 64-bit enum)
+
+namespace {
+BigCounts bigcounts_sample() {
+    BigCounts m;
+    m.E = Huge::Max;
+    BigCounts::Group32Entry a;
+    a.V = 0x10;
+    BigCounts::Group32Entry b;
+    b.V = 0x20;
+    m.Group32 = {a, b};
+    BigCounts::Group64Entry w;
+    w.W = Huge::Small;
+    m.Group64 = {w};
+    return m;
+}
+const Bytes kBigCountsGolden = cat({
+    {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},  // E = Max 0xFFFFFFFFFFFFFFFF (BE)
+    {0x00, 0x00, 0x00, 0x02},                          // Group32 count 2 (uint32 BE)
+    {0x10}, {0x20},                                    //   V, V
+    {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},  // Group64 count 1 (uint64, LE override)
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01},  //   W = Small (BE)
+});
+constexpr std::size_t kGroup32CountOffset = 8;
+constexpr std::size_t kGroup64CountOffset = 14;
+}  // namespace
+
+TEST(bigcounts_golden) {
+    golden_check(bigcounts_sample(), kBigCountsGolden);
+    CHECK(BigCounts::kMinWireSize == 20);
+    CHECK(BigCounts::kMaxGroup32 == 0xFFFFFFFFull);
+    CHECK(static_cast<std::uint64_t>(BigCounts::kMaxGroup64) == 0xFFFFFFFFFFFFFFFFull);
+    round_trip(bigcounts_sample());
+}
+
+TEST(bigcounts_huge_counts_rejected_without_allocating) {
+    // A decoder that trusted these counts would try to allocate ~4e9 or ~1.8e19
+    // rows (bad_alloc / length_error) before discovering the input is short.
+    Bytes w = kBigCountsGolden;
+    for (std::size_t i = 0; i < 4; ++i) w[kGroup32CountOffset + i] = 0xFF;
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::Truncated);
+    w = kBigCountsGolden;
+    for (std::size_t i = 0; i < 8; ++i) w[kGroup64CountOffset + i] = 0xFF;
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::Truncated);
+    w = kBigCountsGolden;
+    w[kGroup64CountOffset + 7] = 0x80;  // 2^63 + 1 (LE): high byte set
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::Truncated);
+    w = kBigCountsGolden;
+    w[kGroup32CountOffset + 3] = 30;  // 30 rows claimed, only 18 bytes remain
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::Truncated);
+    all_prefixes_truncated<BigCounts>(kBigCountsGolden);
+}
+
+TEST(bigcounts_64bit_enum_validation) {
+    Bytes w = kBigCountsGolden;
+    w[7] = 0xFE;  // E = 0xFFFFFFFFFFFFFFFE: undefined
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::BadEnum);
+    w = kBigCountsGolden;
+    w[0] = 0x00;  // E = 0x00FFFFFFFFFFFFFF: only the top byte differs from Max
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::BadEnum);
+    w = kBigCountsGolden;
+    w[22] = 0x01;  // Group64 row W = 0x0100000000000001
+    CHECK_STATUS(decode_status<BigCounts>(w), Status::BadEnum);
+}
+
+// ---------------------------------------------------------------- length-field boundaries
+
+namespace {
+template <typename M>
+M with_rows(std::size_t n) {
+    M m;
+    m.Bytes.resize(n);
+    for (std::size_t i = 0; i < n; ++i) m.Bytes[i].B = static_cast<char>('a' + static_cast<int>(i % 26));
+    return m;
+}
+template <typename M>
+Bytes rows_wire(std::uint8_t len, std::size_t n) {  // hand-built: Len, count, payload
+    Bytes w{len, static_cast<std::uint8_t>(n)};
+    for (std::size_t i = 0; i < n; ++i) w.push_back(static_cast<std::uint8_t>('a' + i % 26));
+    return w;
+}
+}  // namespace
+
+TEST(length_boundary_includes_self) {
+    // 253 rows: total 255 bytes, Len = 255 (largest value a uint8_t holds).
+    const Edge ok = with_rows<Edge>(253);
+    golden_check(ok, rows_wire<Edge>(0xFF, 253));
+    // 252 rows: Len = 254.
+    golden_check(with_rows<Edge>(252), rows_wire<Edge>(0xFE, 252));
+    // 254 rows: 256 bytes, not representable.
+    encode_fails_untouched(with_rows<Edge>(254), Status::BadLength);
+    encode_fails_untouched(with_rows<Edge>(255), Status::BadLength);  // 257 bytes
+    Bytes out{1};
+    CHECK_STATUS(Encoder::encode(with_rows<Edge>(254), out), Status::BadLength);
+    CHECK(out.empty());
+}
+
+TEST(length_boundary_excludes_self) {
+    // 254 rows: total 256 bytes, Len = 255 counts everything after itself.
+    golden_check(with_rows<EdgeX>(254), rows_wire<EdgeX>(0xFF, 254));
+    golden_check(with_rows<EdgeX>(0), Bytes{0x01, 0x00});
+    // 255 rows: Len would be 256.
+    encode_fails_untouched(with_rows<EdgeX>(255), Status::BadLength);
+    // Decoding at the boundary: frame of 255 after the length byte.
+    Bytes w = rows_wire<EdgeX>(0xFF, 254);
+    w.push_back(0x99);  // trailing byte outside the frame
+    EdgeX m;
+    std::size_t used = 0;
+    CHECK_STATUS(Decoder::decode(w, m, &used), Status::Ok);
+    CHECK(used == 256);
+    CHECK(m == with_rows<EdgeX>(254));
+}
+
+// ---------------------------------------------------------------- encode failures leave the buffer untouched
+
+TEST(encode_failures_write_nothing) {
+    Framed six;
+    six.Blobs.resize(6);
+    encode_fails_untouched(six, Status::BadLength);
+
+    encode_fails_untouched(Numbers{}, Status::BadEnum);  // scalar enum (Kind 0)
+    Numbers n = numbers_sample();
+    n.KindLittle = static_cast<Kind>(0x0103);
+    encode_fails_untouched(n, Status::BadEnum);  // scalar enum after other fields
+
+    Rows r = rows_sample();
+    r.Items[1].Flag = static_cast<Flag>(9);
+    encode_fails_untouched(r, Status::BadEnum);  // enum in a group row
+    r = rows_sample();
+    r.Notes.resize(4);
+    encode_fails_untouched(r, Status::GroupTooLarge);  // above max_count
+    r = rows_sample();
+    r.Items.resize(65536);
+    encode_fails_untouched(r, Status::GroupTooLarge);  // above uint16_t count
+
+    Optionals o = optionals_sample();
+    o.Opt.F5 = static_cast<Kind>(7);
+    encode_fails_untouched(o, Status::BadEnum);  // optional enum
+    o = optionals_sample();
+    o.Opt.F6 = static_cast<Flag>(2);
+    encode_fails_untouched(o, Status::BadEnum);
+
+    BigCounts b = bigcounts_sample();
+    b.E = static_cast<Huge>(2);
+    encode_fails_untouched(b, Status::BadEnum);  // 64-bit scalar enum
+    b = bigcounts_sample();
+    b.Group64[0].W = static_cast<Huge>(0x8000000000000001ULL);
+    encode_fails_untouched(b, Status::BadEnum);  // 64-bit enum in a row
+}
+
 // ---------------------------------------------------------------- fuzzing
 
 namespace {
@@ -414,11 +577,11 @@ bool fuzz_one(const Bytes& input, int& accepted) {
 
 TEST(fuzz_mutated_inputs) {
     tu::Rng rng(0xFEA7u);
-    const Bytes* seeds[] = {&kNumbersGolden, &kOptionalsGolden, &kRowsGolden};
+    const Bytes* seeds[] = {&kNumbersGolden, &kOptionalsGolden, &kRowsGolden, &kBigCountsGolden};
     int mismatches = 0;
     int accepted = 0;
     for (int i = 0; i < 30000; ++i) {
-        Bytes in = *seeds[rng.below(3)];
+        Bytes in = *seeds[rng.below(4)];
         const std::size_t flips = 1 + rng.below(3);
         for (std::size_t k = 0; k < flips; ++k) in[rng.below(in.size())] = rng.byte();
         if (rng.below(4) == 0) in.resize(rng.below(in.size() + 1));
@@ -426,6 +589,9 @@ TEST(fuzz_mutated_inputs) {
         if (!fuzz_one<Optionals>(in, accepted)) ++mismatches;
         if (!fuzz_one<Rows>(in, accepted)) ++mismatches;
         if (!fuzz_one<Framed>(in, accepted)) ++mismatches;
+        if (!fuzz_one<BigCounts>(in, accepted)) ++mismatches;
+        if (!fuzz_one<Edge>(in, accepted)) ++mismatches;
+        if (!fuzz_one<EdgeX>(in, accepted)) ++mismatches;
     }
     std::printf("    fuzz: accepted %d mutated inputs, %d re-encode mismatches\n", accepted, mismatches);
     CHECK(mismatches == 0);

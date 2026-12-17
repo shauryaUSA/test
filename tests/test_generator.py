@@ -137,13 +137,12 @@ class LegacySchemaTest(unittest.TestCase):
 
 class IntLiteralTest(unittest.TestCase):
     def test_literals(self):
-        self.assertEqual(generator.int_literal("uint8_t", 255), "static_cast<std::uint8_t>(255ULL)")
-        self.assertEqual(generator.int_literal("int8_t", -128), "static_cast<std::int8_t>(-127LL - 1LL)")
+        self.assertEqual(generator.int_literal("uint8_t", 255), "std::uint8_t{255ULL}")
+        self.assertEqual(generator.int_literal("int8_t", -128), "std::int8_t{-127LL - 1LL}")
         self.assertEqual(generator.int_literal("int64_t", -(2 ** 63)),
-                         "static_cast<std::int64_t>(-9223372036854775807LL - 1LL)")
-        self.assertEqual(generator.int_literal("int32_t", -5), "static_cast<std::int32_t>(-5LL)")
-        self.assertEqual(generator.int_literal("uint64_t", 2 ** 64 - 1),
-                         "static_cast<std::uint64_t>(18446744073709551615ULL)")
+                         "std::int64_t{-9223372036854775807LL - 1LL}")
+        self.assertEqual(generator.int_literal("int32_t", -5), "std::int32_t{-5LL}")
+        self.assertEqual(generator.int_literal("uint64_t", 2 ** 64 - 1), "std::uint64_t{18446744073709551615ULL}")
 
 
 class ValidValueFormsTest(unittest.TestCase):
@@ -269,6 +268,27 @@ class SchemaErrorTest(unittest.TestCase):
             {"name": "G", "type": "group", "fields": [{"name": "X", "type": "uint8_t"}]},
             {"name": "GEntry", "type": "uint8_t"}), "collides with a field name"),
         ("header not a list", minimal(header={"name": "A"}), "header: must be a list"),
+        # Names that would make the generated code fail to compile (or be UB).
+        ("field named kMinWireSize", with_fields({"name": "kMinWireSize", "type": "uint8_t"}),
+         "reserved for a generated static member"),
+        ("field named kFixedWireSize", with_fields({"name": "kFixedWireSize", "type": "uint8_t"}),
+         "reserved for a generated static member"),
+        ("bitfield member named kMinWireSize", with_fields({"name": "B", "type": "bitfield", "fields": [
+            {"name": "kMinWireSize", "type": "uint8_t"}]}), "reserved for a generated static member"),
+        ("field named kMax<Group>", with_fields(
+            {"name": "Rows", "type": "group", "fields": [{"name": "X", "type": "uint8_t"}]},
+            {"name": "kMaxRows", "type": "uint8_t"}), "'kMaxRows' is reserved for group 'Rows'"),
+        ("message named constants", minimal(constants={"K": {"type": "uint8_t", "value": 1}},
+                                            messages={"constants": [{"name": "A", "type": "uint8_t"}]}),
+         "reserved by the generated code"),
+        ("enum named constants", minimal(enums={"constants": {"X": 1}}), "reserved by the generated code"),
+        ("namespace std", minimal(namespace="std"), "'std' may not be used"),
+        ("nested namespace std", minimal(namespace="a::std"), "'std' may not be used"),
+        ("field named std", with_fields({"name": "std", "type": "uint8_t"}), "would hide namespace std"),
+        ("group member named std", with_fields({"name": "G", "type": "group", "fields": [
+            {"name": "std", "type": "uint8_t"}]}), "would hide namespace std"),
+        ("group member named like its struct", with_fields({"name": "G", "type": "group", "fields": [
+            {"name": "GEntry", "type": "uint8_t"}]}), "may not share the name of its generated struct"),
         ("header duplicates message field", minimal(header=[{"name": "A", "type": "uint8_t"}]),
          "duplicate field name 'A'"),
     ]
@@ -345,6 +365,27 @@ class CliTest(unittest.TestCase):
                 generator.main(["--schema", os.path.join(SCHEMAS, "features.yaml"), "--out-dir", out])
             after = {n: os.stat(os.path.join(out, n)).st_mtime_ns for n in os.listdir(out)}
             self.assertEqual(before, after)
+
+    def test_missing_schema_file_is_a_clean_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "gen")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = generator.main(["--schema", os.path.join(tmp, "nope.yaml"), "--out-dir", out])
+            self.assertEqual(rc, 2)
+            self.assertIn("cannot read schema", err.getvalue())
+            self.assertNotIn("Traceback", err.getvalue())
+            self.assertFalse(os.path.exists(out))
+
+    def test_missing_schema_file_via_subprocess(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "generator.py"), "--schema",
+                                os.path.join(tmp, "nope.yaml"), "--out-dir", tmp],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("cannot read schema", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
 
     def test_schema_error_exit_code_and_no_output(self):
         with tempfile.TemporaryDirectory() as tmp:

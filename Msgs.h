@@ -73,13 +73,13 @@ inline std::string_view get_text(const std::array<char, N>& src) noexcept {
 }
 
 namespace constants {
-inline constexpr std::uint16_t StartOfMessage = static_cast<std::uint16_t>(47802ULL);
+inline constexpr std::uint16_t StartOfMessage = std::uint16_t{47802ULL};
 }  // namespace constants
 
 enum class MessageType : std::uint8_t {
-    LoginRequest = static_cast<std::uint8_t>(76ULL),
-    NewOrder = static_cast<std::uint8_t>(38ULL),
-    Logout = static_cast<std::uint8_t>(88ULL),
+    LoginRequest = std::uint8_t{76ULL},
+    NewOrder = std::uint8_t{38ULL},
+    Logout = std::uint8_t{88ULL},
 };
 
 inline bool is_valid(MessageType v) noexcept {
@@ -102,8 +102,8 @@ inline const char* to_string(MessageType v) noexcept {
 }
 
 enum class Side : std::uint8_t {
-    Buy = static_cast<std::uint8_t>(49ULL),
-    Sell = static_cast<std::uint8_t>(50ULL),
+    Buy = std::uint8_t{49ULL},
+    Sell = std::uint8_t{50ULL},
 };
 
 inline bool is_valid(Side v) noexcept {
@@ -124,9 +124,9 @@ inline const char* to_string(Side v) noexcept {
 }
 
 enum class TimeInForce : std::uint16_t {
-    Day = static_cast<std::uint16_t>(0ULL),
-    IOC = static_cast<std::uint16_t>(3ULL),
-    GTD = static_cast<std::uint16_t>(6ULL),
+    Day = std::uint16_t{0ULL},
+    IOC = std::uint16_t{3ULL},
+    GTD = std::uint16_t{6ULL},
 };
 
 inline bool is_valid(TimeInForce v) noexcept {
@@ -149,9 +149,9 @@ inline const char* to_string(TimeInForce v) noexcept {
 }
 
 struct LoginRequest {
-    static constexpr std::uint16_t StartOfMessage = static_cast<std::uint16_t>(47802ULL);
+    static constexpr std::uint16_t StartOfMessage = std::uint16_t{47802ULL};
     // MessageLength: uint16_t length field, computed by the encoder and checked by the decoder.
-    static constexpr std::uint8_t MessageType = static_cast<std::uint8_t>(76ULL);
+    static constexpr std::uint8_t MessageType = std::uint8_t{76ULL};
     std::uint32_t SequenceNumber{};
     std::array<char, 10> Username{};
     std::array<char, 10> Password{};
@@ -166,7 +166,7 @@ inline bool operator==(const LoginRequest& a, const LoginRequest& b) {
 inline bool operator!=(const LoginRequest& a, const LoginRequest& b) { return !(a == b); }
 
 struct NewOrder {
-    static constexpr std::uint16_t StartOfMessage = static_cast<std::uint16_t>(47802ULL);
+    static constexpr std::uint16_t StartOfMessage = std::uint16_t{47802ULL};
     // MessageLength: uint16_t length field, computed by the encoder and checked by the decoder.
     static constexpr ::boe::MessageType MessageType = ::boe::MessageType::NewOrder;
     std::uint32_t SequenceNumber{};
@@ -204,9 +204,9 @@ inline bool operator==(const NewOrder& a, const NewOrder& b) {
 inline bool operator!=(const NewOrder& a, const NewOrder& b) { return !(a == b); }
 
 struct Logout {
-    static constexpr std::uint16_t StartOfMessage = static_cast<std::uint16_t>(47802ULL);
+    static constexpr std::uint16_t StartOfMessage = std::uint16_t{47802ULL};
     // MessageLength: uint16_t length field, computed by the encoder and checked by the decoder.
-    static constexpr std::uint8_t MessageType = static_cast<std::uint8_t>(88ULL);
+    static constexpr std::uint8_t MessageType = std::uint8_t{88ULL};
     std::uint32_t SequenceNumber{};
     std::array<char, 10> Reason{};
 

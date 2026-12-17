@@ -403,6 +403,29 @@ TEST(length_smaller_than_itself_never_reads_past_input) {
     }
 }
 
+TEST(corrupt_frame_followed_by_trailing_bytes) {
+    // MessageLength says the frame ends right before the bitmap (27 -> 29 bytes),
+    // but the buffer continues with an invalid bitmap byte and more data. The
+    // decoder must stop at the frame boundary (BadLength), not read on into the
+    // trailing bytes (which would report BadBitfield or worse).
+    Bytes w = kOrderEmptyGolden;
+    w[2] = 27;
+    w[kOrderBitmapOffset] = 0xF0;
+    w.insert(w.end(), {0x05, 0x31, 0x41, 0x41});
+    NewOrder m;
+    std::size_t used = 7;
+    CHECK_STATUS(Decoder::decode(w, m, &used), Status::BadLength);
+    CHECK(used == 0);
+    // Same frame with a valid bitmap following: still BadLength, never Ok.
+    w[kOrderBitmapOffset] = 0x00;
+    CHECK_STATUS(Decoder::decode(w, m), Status::BadLength);
+    // Frame one byte short of a complete message whose last byte exists in the buffer.
+    Bytes v = cat({kLoginGolden, Bytes{0x00, 0x00}});
+    v[2] = 26;
+    LoginRequest li;
+    CHECK_STATUS(Decoder::decode(v, li), Status::BadLength);
+}
+
 TEST(bad_enum_values) {
     NewOrder m;
     Bytes w = kOrderFullGolden;
@@ -455,6 +478,31 @@ TEST(encode_small_buffers) {
     std::size_t written = 5;
     CHECK_STATUS(Encoder::encode(login_sample(), nullptr, 1000, written), Status::BufferTooSmall);
     CHECK(written == 0);
+}
+
+namespace {
+template <typename M>
+void encode_fails_untouched(const M& m, Status want) {
+    Bytes buf(Encoder::encoded_size(m) + 64, 0xEE);
+    std::size_t written = 77;
+    CHECK_STATUS(Encoder::encode(m, buf.data(), buf.size(), written), want);
+    CHECK(written == 0);
+    bool untouched = true;
+    for (std::uint8_t b : buf) untouched = untouched && b == 0xEE;
+    CHECK(untouched);
+}
+}  // namespace
+
+TEST(encode_failures_write_nothing) {
+    NewOrder m = order_full_sample();
+    m.Instruments.resize(NewOrder::kMaxInstruments + 1, order_full_sample().Instruments[0]);
+    encode_fails_untouched(m, Status::GroupTooLarge);
+    m = order_full_sample();
+    m.Instruments[1].Side = static_cast<Side>(0x7F);
+    encode_fails_untouched(m, Status::BadEnum);  // enum in a group row
+    m = order_full_sample();
+    m.OptionalFields.TimeInForce = static_cast<TimeInForce>(999);
+    encode_fails_untouched(m, Status::BadEnum);  // optional enum
 }
 
 TEST(encode_rejects_too_many_rows) {

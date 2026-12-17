@@ -61,7 +61,9 @@ xor xor_eq
 """.split())
 # Names the generated code itself defines at namespace scope.
 RESERVED_NAMES = frozenset({"Status", "Encoder", "Decoder", "detail", "to_string", "is_valid",
-                            "set_text", "get_text", "std"})
+                            "set_text", "get_text", "std", "constants"})
+# Static members every generated message struct defines (plus kMax<Group> per group).
+RESERVED_MEMBERS = frozenset({"kMinWireSize", "kFixedWireSize"})
 
 FIELD_KEYS = {
     "scalar": {"name", "type", "value", "endian", "doc"},
@@ -167,14 +169,18 @@ def _int_range(type_name: str) -> tuple:
 
 
 def int_literal(type_name: str, value: int) -> str:
-    """A C++ literal of exactly `value`, valid and warning-free for `type_name`."""
+    """A C++ expression of exactly `value` with type `type_name`.
+
+    Brace initialisation (not static_cast) so that the compiler rejects any
+    narrowing and -Wuseless-cast stays quiet when the suffix already matches.
+    """
     lo, _ = _int_range(type_name)
     size, signed = INT_TYPES[type_name]
     if signed and value == lo:
         # The most negative value has no direct literal form.
-        return f"static_cast<std::{type_name}>({value + 1}LL - 1LL)"
+        return f"std::{type_name}{{{value + 1}LL - 1LL}}"
     suffix = "ULL" if not signed else "LL"
-    return f"static_cast<std::{type_name}>({value}{suffix})"
+    return f"std::{type_name}{{{value}{suffix}}}"
 
 
 def _check_ident(name: Any, where: str) -> str:
@@ -223,6 +229,9 @@ class _Builder:
         if ns:
             for part in str(ns).split("::"):
                 _check_ident(part, "schema.namespace")
+                if part == "std":
+                    raise SchemaError("schema.namespace: 'std' may not be used (adding to namespace std "
+                                      "is undefined behaviour, and a nested 'std' hides ::std)")
         self.namespace = str(ns)
         self.constants: Dict[str, ConstantDef] = {}
         self.enums: Dict[str, EnumDef] = {}
@@ -356,6 +365,10 @@ class _Builder:
             raise SchemaError(f"{where}: field needs 'name' and 'type'")
         name = _check_ident(spec["name"], where)
         where = f"{where} ({name})"
+        if name == "std":
+            raise SchemaError(f"{where}: a member named 'std' would hide namespace std in the generated code")
+        if name in RESERVED_MEMBERS:
+            raise SchemaError(f"{where}: {name!r} is reserved for a generated static member")
         t = spec["type"]
         if not isinstance(t, str):
             raise SchemaError(f"{where}: type must be a string, got {t!r}")
@@ -493,9 +506,16 @@ class _Builder:
                 raise SchemaError(f"{where}: field {f.name!r} may not share the message's name")
             names.add(f.name)
         for f in fields:
+            if f.kind == "group" and f"kMax{f.name}" in names:
+                raise SchemaError(f"{where}: field 'kMax{f.name}' is reserved for group {f.name!r}'s "
+                                  f"generated limit")
+        for f in fields:
             if f.kind in ("bitfield", "group") and f.member_type in names:
                 raise SchemaError(f"{where}: generated type {f.member_type!r} for field {f.name!r} "
                                   f"collides with a field name")
+            if f.kind in ("bitfield", "group") and any(s.name == f.member_type for s in f.sub_fields):
+                raise SchemaError(f"{where}: member {f.member_type!r} of {f.name!r} may not share the "
+                                  f"name of its generated struct")
         lengths = [f for f in fields if f.kind == "length"]
         if len(lengths) > 1:
             raise SchemaError(f"{where}: at most one length field per message")
@@ -526,11 +546,13 @@ def load_schema(raw: Any) -> Model:
 
 
 def load_schema_file(path: str) -> Model:
-    with open(path, "r", encoding="utf-8") as fh:
-        try:
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
             raw = yaml.safe_load(fh)
-        except yaml.YAMLError as exc:
-            raise SchemaError(f"{path}: invalid YAML: {exc}") from exc
+    except OSError as exc:
+        raise SchemaError(f"{path}: cannot read schema: {exc.strerror or exc}") from exc
+    except yaml.YAMLError as exc:
+        raise SchemaError(f"{path}: invalid YAML: {exc}") from exc
     model = load_schema(raw)
     model.schema_path = os.path.basename(path)
     return model
@@ -592,6 +614,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"generated {p}")
     except SchemaError as exc:
         print(f"schema error: {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:  # e.g. unreadable template dir or unwritable --out-dir
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0
 

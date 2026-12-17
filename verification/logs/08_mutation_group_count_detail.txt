@@ -1,0 +1,5 @@
+$ python verification/mutation_check.py --only "trusts group count"
+control (unmodified): PASS - all suites passed
+mutant 'decoder trusts group count (no remaining-input check)': KILLED - tests/test_features.cpp: aborted with exit code 3221226505; last output ["terminate called after throwing an instance of 'std::length_error'", '  what():  vector::_M_default_append']
+1/1 mutants killed
+exit=0

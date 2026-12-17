@@ -3,7 +3,8 @@
 # overrides, signed integers (including extreme values), a char field with a
 # constant, a length field that excludes itself, a uint16_t group count,
 # a 9-field bitfield (2 bitmap bytes), an explicit wider bitmap, a uint16_t
-# enum and a message without a length field.
+# enum, a message without a length field, uint32_t/uint64_t counts, a
+# uint64_t enum and uint8_t length fields exactly at their 255-byte limit.
 
 namespace: feat
 endian: big
@@ -19,6 +20,9 @@ enums:
       Alpha: 0x0102
       Beta: 0xFFFE
   Flag: {Clear: 0, Set: 1}   # note: unquoted On/Off would be YAML booleans
+  Huge:                   # 64-bit underlying type
+    type: uint64_t
+    values: {Small: 1, Max: 0xFFFFFFFFFFFFFFFF}
 
 messages:
   Numbers:
@@ -85,3 +89,37 @@ messages:
       count: uint8_t
       fields:
         - {name: Data, type: "char[50]"}
+
+  # uint32_t / uint64_t group counts (huge corrupt counts must not allocate)
+  # and a 64-bit enum, as a scalar and inside group rows.
+  BigCounts:
+    - {name: E, type: Huge}
+    - name: Group32
+      type: group
+      count: uint32_t
+      fields:
+        - {name: V, type: uint8_t}
+    - name: Group64
+      type: group
+      count: uint64_t
+      endian: little
+      fields:
+        - {name: W, type: Huge}
+
+  # Length-field boundaries: a uint8_t length can describe at most 255.
+  # Edge: Len counts itself, total = 2 + rows -> 253 rows = 255 (ok), 254 rows = 256 (BadLength).
+  Edge:
+    - {name: Len, type: length, encoding: uint8_t, includes_self: true}
+    - name: Bytes
+      type: group
+      count: uint8_t
+      fields:
+        - {name: B, type: char}
+  # EdgeX: Len excludes itself, value = 1 + rows -> 254 rows = 255 (ok), 255 rows = 256 (BadLength).
+  EdgeX:
+    - {name: Len, type: length, encoding: uint8_t, includes_self: false}
+    - name: Bytes
+      type: group
+      count: uint8_t
+      fields:
+        - {name: B, type: char}

@@ -1,5 +1,7 @@
 $ <repo>/.venv/Scripts/python -m unittest discover -s tests -p test_*.py -v
 test_generates_files (test_generator.CliTest.test_generates_files) ... ok
+test_missing_schema_file_is_a_clean_error (test_generator.CliTest.test_missing_schema_file_is_a_clean_error) ... ok
+test_missing_schema_file_via_subprocess (test_generator.CliTest.test_missing_schema_file_via_subprocess) ... ok
 test_schema_error_exit_code_and_no_output (test_generator.CliTest.test_schema_error_exit_code_and_no_output) ... ok
 test_constant_literals (test_generator.FeatureSchemaModelTest.test_constant_literals) ... ok
 test_endianness (test_generator.FeatureSchemaModelTest.test_endianness) ... ok
@@ -24,7 +26,7 @@ test_endian_override_on_group_count_only (test_generator.ValidValueFormsTest.tes
 test_value_forms (test_generator.ValidValueFormsTest.test_value_forms) ... ok
 
 ----------------------------------------------------------------------
-Ran 22 tests in 1.345s
+Ran 24 tests in 1.734s
 
 OK
 exit=0
