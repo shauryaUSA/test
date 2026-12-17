@@ -20,6 +20,6 @@
 -- Looking for xinput.h
 -- Looking for xinput.h - found
 -- Found OpenGL: opengl32
--- Configuring done (56.3s)
--- Generating done (1.5s)
+-- Configuring done (50.2s)
+-- Generating done (3.4s)
 -- Build files have been written to: <repo>/build

@@ -113,3 +113,160 @@ while IFS='|' read -r file expr desc; do
 done < mutants.txt
 cmake --build b -j 14 > /dev/null 2>&1
 echo "=== summary: $n mutants, $killed killed, $survived survived ==="
+
+######################################################################
+===== ROUND 3 (after independent audit): full re-run, 40 mutants =====
+Tests added before this round: exact 8-bit sRGB output, horizontal orientation,
+BsdfSample::pdf == pdf(), hollow (negative-radius) glass, GGX Fresnel at dot(wo,h),
+mirror Fresnel at grazing angles, one-sided emitters, untinted dielectric reflection,
+NEE tolerance tightened (16 seeds, pure 4-sigma), CLI argument validation.
+M1-M28 are the round-1 mutants (definitions above); M29-M40 are new (definitions below).
+Run with 3 parallel workers (each: own scratch copy, RT_BUILD_GUI=OFF, ctest -j 2).
+--- worker 1 ---
+baseline: 100% tests passed out of 25
+M1 KILLED by: ggx bsdf_consistency furnace nee_mis | include/sampling.h: GGX D: denominator not squared
+M4 KILLED by: material_details bsdf_consistency furnace | include/material.h: Cook-Torrance: extra 1/NoL (cosine not cancelled)
+M7 KILLED by: bsdf_consistency nee_mis | include/material.h: Lambertian eval: missing 1/pi
+M10 KILLED by: schlick | include/material.h: Dielectric: Schlick on wrong side when exiting (RTiOW approx)
+M13 KILLED by: reflect_refract schlick material_details hollow_glass | include/utils.h: refract: parallel component sign flipped
+M16 KILLED by: ray_sphere quad output_pipeline material_details hollow_glass furnace nee_mis render_sanity cli_output_check | include/hittable.h: front_face test inverted
+M19 KILLED by: nee_mis | src/renderer.cpp: MIS weight dropped on BSDF-hit emission (double counting)
+M22 KILLED by: bsdf_consistency furnace nee_mis | include/material.h: PBR: pdf inconsistent with lobe selection
+M25 KILLED by: tonemap output_pipeline | src/renderer.cpp: sRGB: wrong exponent
+M28 KILLED by: reflect_refract material_details | include/material.h: mirror metal ignores albedo/F0
+M31 KILLED by: bsdf_consistency | include/material.h: Lambertian BsdfSample::pdf wrong (weight unchanged)
+M34 KILLED by: material_details | include/material.h: mirror metal without Fresnel (F0 at all angles)
+M37 SURVIVED | src/renderer.cpp: MIS weights inconsistent (NEE side uses 0.5*pdf_bsdf): small bias
+M40 KILLED by: cli_rejects_bad_extension cli_ext_error_message | src/main.cpp: CLI: --out extension not validated up front
+worker done
+--- worker 2 ---
+baseline: 100% tests passed out of 25
+M2 KILLED by: ggx bsdf_consistency nee_mis | include/sampling.h: Smith G1: wrong sqrt term
+M5 KILLED by: bsdf_consistency furnace nee_mis | include/sampling.h: VNDF pdf: missing 1/NoV
+M8 KILLED by: bsdf_consistency furnace nee_mis | include/material.h: Lambertian sample weight: extra cosine
+M11 KILLED by: reflect_refract schlick material_details hollow_glass | include/material.h: Dielectric: eta inverted
+M14 KILLED by: reflect_refract schlick material_details bsdf_consistency furnace nee_mis | include/utils.h: reflect: missing factor 2
+M17 KILLED by: ray_sphere nee_mis | include/sphere.h: sphere light pdf: solid angle off by 2
+M20 KILLED by: hollow_glass nee_mis | src/renderer.cpp: Russian roulette: no compensation
+M23 KILLED by: bsdf_consistency furnace | include/material.h: PBR: diffuse not reduced by Fresnel (energy gain)
+M26 KILLED by: vector nee_mis | include/sampling.h: ONB: sign error in v
+M29 KILLED by: output_pipeline | src/renderer.cpp: sRGB applied twice
+M32 KILLED by: hollow_glass | include/sphere.h: negative-radius (hollow) sphere normals not flipped
+Substitution pattern not terminated at -e line 1.
+M35 INVALID (pattern did not match): \| two_sided_\) \? radiance_ : Color\(0\);/return radiance_;/|one-sided emitter emits from behind
+M38 KILLED by: hollow_glass | src/renderer.cpp: environment radiance not weighted by throughput
+worker done
+--- worker 3 ---
+baseline: 100% tests passed out of 25
+M3 KILLED by: ggx bsdf_consistency | include/sampling.h: GGX: masking-shadowing G2 forgotten (=1)
+M6 KILLED by: bsdf_consistency | include/sampling.h: VNDF sampler: wrong hemisphere warp
+M9 KILLED by: bsdf_consistency nee_mis | include/sampling.h: Cosine hemisphere sampling: wrong radius warp
+M12 KILLED by: schlick | include/utils.h: Schlick exponent 4 instead of 5
+M15 KILLED by: ray_sphere hollow_glass furnace nee_mis | include/sphere.h: sphere: far root tried first
+M18 KILLED by: nee_mis | include/quad.h: quad light pdf: missing cosine
+M21 KILLED by: nee_mis | src/renderer.cpp: NEE: light selection probability ignored
+M24 KILLED by: camera output_pipeline nee_mis | include/camera.h: camera: vfov not halved
+M27 KILLED by: camera | src/renderer.cpp: image flipped vertically
+M30 KILLED by: output_pipeline | src/renderer.cpp: image mirrored horizontally
+M33 KILLED by: material_details | include/material.h: GGX Fresnel evaluated at NoV instead of dot(wo,h)
+M36 KILLED by: material_details | include/material.h: dielectric tint applied on reflection
+M39 KILLED by: cli_rejects_spp_zero cli_rejects_spp_negative cli_spp_error_message | src/main.cpp: CLI: --spp <= 0 not rejected
+worker done
+
+Sorted results:
+M1 KILLED by: ggx bsdf_consistency furnace nee_mis | include/sampling.h: GGX D: denominator not squared
+M2 KILLED by: ggx bsdf_consistency nee_mis | include/sampling.h: Smith G1: wrong sqrt term
+M3 KILLED by: ggx bsdf_consistency | include/sampling.h: GGX: masking-shadowing G2 forgotten (=1)
+M4 KILLED by: material_details bsdf_consistency furnace | include/material.h: Cook-Torrance: extra 1/NoL (cosine not cancelled)
+M5 KILLED by: bsdf_consistency furnace nee_mis | include/sampling.h: VNDF pdf: missing 1/NoV
+M6 KILLED by: bsdf_consistency | include/sampling.h: VNDF sampler: wrong hemisphere warp
+M7 KILLED by: bsdf_consistency nee_mis | include/material.h: Lambertian eval: missing 1/pi
+M8 KILLED by: bsdf_consistency furnace nee_mis | include/material.h: Lambertian sample weight: extra cosine
+M9 KILLED by: bsdf_consistency nee_mis | include/sampling.h: Cosine hemisphere sampling: wrong radius warp
+M10 KILLED by: schlick | include/material.h: Dielectric: Schlick on wrong side when exiting (RTiOW approx)
+M11 KILLED by: reflect_refract schlick material_details hollow_glass | include/material.h: Dielectric: eta inverted
+M12 KILLED by: schlick | include/utils.h: Schlick exponent 4 instead of 5
+M13 KILLED by: reflect_refract schlick material_details hollow_glass | include/utils.h: refract: parallel component sign flipped
+M14 KILLED by: reflect_refract schlick material_details bsdf_consistency furnace nee_mis | include/utils.h: reflect: missing factor 2
+M15 KILLED by: ray_sphere hollow_glass furnace nee_mis | include/sphere.h: sphere: far root tried first
+M16 KILLED by: ray_sphere quad output_pipeline material_details hollow_glass furnace nee_mis render_sanity cli_output_check | include/hittable.h: front_face test inverted
+M17 KILLED by: ray_sphere nee_mis | include/sphere.h: sphere light pdf: solid angle off by 2
+M18 KILLED by: nee_mis | include/quad.h: quad light pdf: missing cosine
+M19 KILLED by: nee_mis | src/renderer.cpp: MIS weight dropped on BSDF-hit emission (double counting)
+M20 KILLED by: hollow_glass nee_mis | src/renderer.cpp: Russian roulette: no compensation
+M21 KILLED by: nee_mis | src/renderer.cpp: NEE: light selection probability ignored
+M22 KILLED by: bsdf_consistency furnace nee_mis | include/material.h: PBR: pdf inconsistent with lobe selection
+M23 KILLED by: bsdf_consistency furnace | include/material.h: PBR: diffuse not reduced by Fresnel (energy gain)
+M24 KILLED by: camera output_pipeline nee_mis | include/camera.h: camera: vfov not halved
+M25 KILLED by: tonemap output_pipeline | src/renderer.cpp: sRGB: wrong exponent
+M26 KILLED by: vector nee_mis | include/sampling.h: ONB: sign error in v
+M27 KILLED by: camera | src/renderer.cpp: image flipped vertically
+M28 KILLED by: reflect_refract material_details | include/material.h: mirror metal ignores albedo/F0
+M29 KILLED by: output_pipeline | src/renderer.cpp: sRGB applied twice
+M30 KILLED by: output_pipeline | src/renderer.cpp: image mirrored horizontally
+M31 KILLED by: bsdf_consistency | include/material.h: Lambertian BsdfSample::pdf wrong (weight unchanged)
+M32 KILLED by: hollow_glass | include/sphere.h: negative-radius (hollow) sphere normals not flipped
+M33 KILLED by: material_details | include/material.h: GGX Fresnel evaluated at NoV instead of dot(wo,h)
+M34 KILLED by: material_details | include/material.h: mirror metal without Fresnel (F0 at all angles)
+M35 INVALID (pattern did not match): \| two_sided_\) \? radiance_ : Color\(0\);/return radiance_;/|one-sided emitter emits from behind
+M36 KILLED by: material_details | include/material.h: dielectric tint applied on reflection
+M37 SURVIVED | src/renderer.cpp: MIS weights inconsistent (NEE side uses 0.5*pdf_bsdf): small bias
+M38 KILLED by: hollow_glass | src/renderer.cpp: environment radiance not weighted by throughput
+M39 KILLED by: cli_rejects_spp_zero cli_rejects_spp_negative cli_spp_error_message | src/main.cpp: CLI: --spp <= 0 not rejected
+M40 KILLED by: cli_rejects_bad_extension cli_ext_error_message | src/main.cpp: CLI: --out extension not validated up front
+
+Round-3 notes:
+  M35 INVALID: my mutant definition contained a literal '||', which collides with the '|' field
+      separator of the mutant list, so it was never applied. Fixed definition re-run below.
+  M37 SURVIVED: an MIS weight that is slightly inconsistent between the two strategies. In the
+      existing scenes the light pdf dominates the BSDF pdf, so the bias was below the noise.
+      Added a 'big-light' scene (large nearby emitter, comparable pdfs) to nee_mis.
+
+===== ROUND 4: M35 (fixed definition) and M37 against the suite with the big-light scene =====
+baseline: 100% tests passed out of 25
+M35 KILLED by: material_details | include/material.h: one-sided emitter emits from behind (definition fixed: no literal pipe)
+M37 KILLED by: nee_mis | src/renderer.cpp: MIS weights inconsistent (NEE side uses 0.5*pdf_bsdf): small bias
+worker done
+
+Final status: 40 mutants; after round 4 all 40 are killed (38 in round 3, M35 and M37 in round 4).
+Only M35/M37 were re-run in round 4; the big-light scene only adds checks, so mutants killed in
+round 3 stay killed.
+
+===== New mutant definitions (round-3 numbering) =====
+29|src/renderer.cpp|s/c\[i\] = ts\.srgb \? linear_to_srgb\(x\) : x;/c[i] = ts.srgb ? linear_to_srgb(linear_to_srgb(x)) : x;/|sRGB applied twice
+30|src/renderer.cpp|s/double u = \(x \+ rng\.uniform\(\)\) \/ W;/double u = 1.0 - (x + rng.uniform()) \/ W;/|image mirrored horizontally
+31|include/material.h|s/s\.pdf = local\.z\(\) \* inv_pi;/s.pdf = inv_pi;/|Lambertian BsdfSample::pdf wrong (weight unchanged)
+32|include/sphere.h|s/Vec3 outward_normal = \(rec\.p - center_\) \/ radius_;/Vec3 outward_normal = (rec.p - center_) \/ std::fabs(radius_);/|negative-radius (hollow) sphere normals not flipped
+33|include/material.h|s/Color F = fresnel_schlick\(std::fmax\(0\.0, dot\(wo, h\)\), F0\);/Color F = fresnel_schlick(NoV, F0);/|GGX Fresnel evaluated at NoV instead of dot(wo,h)
+34|include/material.h|s/s\.weight = fresnel_schlick\(std::fmax\(0\.0, dot\(wo, rec\.normal\)\), albedo_\);/s.weight = albedo_;/|mirror metal without Fresnel (F0 at all angles)
+35|include/material.h|s/return \(rec\.front_face \|\| two_sided_\) \? radiance_ : Color\(0\);/return radiance_;/|one-sided emitter emits from behind
+36|include/material.h|s/s\.weight = Color\(1\.0\);/s.weight = tint_;/|dielectric tint applied on reflection
+37|src/renderer.cpp|s/L \+= beta \* f \* Le \* \(power_heuristic\(pl, pb\) \/ pl\);/L += beta * f * Le * (power_heuristic(pl, 0.5 * pb) \/ pl);/|MIS weights inconsistent (NEE side uses 0.5*pdf_bsdf): small bias
+38|src/renderer.cpp|s/L \+= beta \* scene\.env\.eval\(ray\.direction\(\)\);/L += scene.env.eval(ray.direction());/|environment radiance not weighted by throughput
+39|src/main.cpp|s/if \(o\.spp_given && o\.spp <= 0\)/if (false)/|CLI: --spp <= 0 not rejected
+40|src/main.cpp|s/if \(!has_ext\(o\.out, "\.png"\) && !has_ext\(o\.out, "\.ppm"\)\) \{/if (false) {/|CLI: --out extension not validated up front
+35 (fixed)|include/material.h|s/return \(rec\.front_face \x7c\x7c two_sided_\) \? radiance_ : Color\(0\);/return radiance_;/|one-sided emitter emits from behind (definition fixed: no literal pipe)
+
+===== Parallel worker script (worker.sh) =====
+#!/bin/bash
+# worker.sh WORKDIR MUTANTFILE(numbered: N|file|expr|desc) REPO
+W="$1"; MF="$2"; R="$3"
+export PATH="/c/Program Files/CMake/bin:<home>/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin:$PATH"
+rm -rf "$W"; mkdir -p "$W/src" "$W/pristine"
+for d in src pristine; do cp -r "$R/include" "$R/src" "$R/tests" "$R/scenes" "$R/CMakeLists.txt" "$W/$d/"; done
+cd "$W"
+cmake -S src -B b -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DRT_BUILD_GUI=OFF > configure.txt 2>&1 || { echo configure failed; exit 1; }
+cmake --build b -j 6 > /dev/null 2>&1 || { echo baseline build failed; exit 1; }
+echo "baseline: $(cd b && ctest -j 2 2>&1 | grep -E 'tests passed')"
+while IFS='|' read -r num file expr desc; do
+  [ -z "$file" ] && continue
+  cp "pristine/$file" "src/$file"
+  perl -pi -e "$expr" "src/$file"
+  if cmp -s "pristine/$file" "src/$file"; then echo "M$num INVALID (pattern did not match): $desc"; continue; fi
+  if ! cmake --build b -j 6 > build_m.txt 2>&1; then echo "M$num KILLED (compile error): $desc"; cp "pristine/$file" "src/$file"; continue; fi
+  out=$(cd b && ctest -j 2 2>&1)
+  failed=$(echo "$out" | grep -E "^\s+[0-9]+ - " | sed -E 's/^\s+[0-9]+ - ([a-z_]+).*/\1/' | tr '\n' ' ')
+  if [ -n "$failed" ]; then echo "M$num KILLED by: $failed| $file: $desc"; else echo "M$num SURVIVED | $file: $desc"; fi
+  cp "pristine/$file" "src/$file"
+done < "$MF"
+echo "worker done"

@@ -90,3 +90,9 @@ time=0.72s  mean_linear_luminance=0.17733  nonfinite_pixels=0  discarded_samples
 wrote bsdf64.ppm
 exit_code=0
 $ (scratch tool) combine nee64.ppm + bsdf64.ppm side by side -> images/cornell_nee_vs_bsdf.png
+
+# Re-render after the CLI/test changes: byte-compare with the committed image
+$ raytracer --headless --scene materials --width 440 --spp 512 --out <tmp>/materials_rerender.png
+time=23.01s  mean_linear_luminance=0.34397  nonfinite_pixels=0  discarded_samples=0
+wrote <tmp>/materials_rerender.png
+byte-identical to images/materials.png

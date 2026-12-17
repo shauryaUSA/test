@@ -62,7 +62,7 @@ if(RT_BUILD_TESTS)
   target_link_libraries(rt_tests PRIVATE rtcore)
   target_compile_definitions(rt_tests PRIVATE RT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
-  foreach(group vector ray_sphere quad reflect_refract schlick camera tonemap ggx bsdf_consistency
+  foreach(group vector ray_sphere quad reflect_refract schlick camera tonemap output_pipeline material_details hollow_glass ggx bsdf_consistency
                 furnace nee_mis render_sanity scene_file determinism)
     add_test(NAME ${group} COMMAND rt_tests ${group})
   endforeach()
@@ -76,4 +76,17 @@ if(RT_BUILD_TESTS)
   set_tests_properties(cli_output_check PROPERTIES FIXTURES_REQUIRED cli_render)
   add_test(NAME cli_bad_scene_fails COMMAND raytracer --headless --scene does_not_exist.scene --out x.ppm)
   set_tests_properties(cli_bad_scene_fails PROPERTIES WILL_FAIL TRUE)
+
+  # Argument validation happens before rendering: a huge render with a bad argument
+  # must fail immediately (short timeout) with a clear error.
+  add_test(NAME cli_rejects_spp_zero COMMAND raytracer --headless --scene cornell --spp 0 --out x.ppm)
+  add_test(NAME cli_rejects_spp_negative COMMAND raytracer --headless --scene cornell --spp -5 --out x.ppm)
+  add_test(NAME cli_rejects_bad_extension
+    COMMAND raytracer --headless --scene cornell --width 4000 --spp 100000 --out x.jpg)
+  set_tests_properties(cli_rejects_spp_zero cli_rejects_spp_negative cli_rejects_bad_extension
+    PROPERTIES WILL_FAIL TRUE TIMEOUT 15)
+  add_test(NAME cli_spp_error_message COMMAND raytracer --headless --spp 0 --out x.ppm)
+  set_tests_properties(cli_spp_error_message PROPERTIES PASS_REGULAR_EXPRESSION "error: --spp must be a positive integer")
+  add_test(NAME cli_ext_error_message COMMAND raytracer --headless --width 4000 --spp 100000 --out x.jpg)
+  set_tests_properties(cli_ext_error_message PROPERTIES PASS_REGULAR_EXPRESSION "error: --out must end in .png or .ppm" TIMEOUT 15)
 endif()

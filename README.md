@@ -70,7 +70,8 @@ build/raytracer --help
 Options: `--spp N`, `--width W`, `--height H` (default from scene aspect), `--depth D`,
 `--threads T`, `--seed S`, `--no-nee`, `--clamp X` (optional, biased firefly clamp;
 off by default and not used for the images above), `--tonemap aces|reinhard|clamp`,
-`--exposure E`, `--out FILE.png|.ppm`.
+`--exposure E`, `--out FILE.png|.ppm`. Arguments are validated before rendering:
+`--spp`, `--width` and `--height` must be positive, and `--out` must end in `.png` or `.ppm`.
 GUI-only: `--frames N` (exit after N frames), `--capture FILE` (save the OpenGL
 framebuffer on exit), `--spp N` (stop accumulating at N; default 4096).
 
@@ -131,7 +132,7 @@ Logs of the commands used to check this project are in [`verification/`](verific
   buffer after 40 progressive frames (40 spp), downscaled 4x (to the render resolution), so it
   shows what the GL path drew. Interactive controls (mouse/keys) were not exercised
   automatically.
-- `logs/06_mutation_testing.txt`: mutation testing of the test suite (deliberate bugs
+- `logs/06_mutation_testing.txt`: all rounds of mutation testing of the test suite (deliberate bugs
   injected into the math/material/integrator code, and which tests caught them).
 - `logs/07_nee_bias_experiment.txt`: extra NEE-vs-BSDF and glass-furnace runs with
   more samples.
@@ -148,14 +149,21 @@ What the physics tests check:
   each sample weight equals `eval/pdf`.
 - **NEE + MIS is unbiased**: mean image radiance with light sampling equals that with
   pure BSDF sampling (8 independent seeds each, compared using their standard errors),
-  including a scene with three lights of different shapes and power.
+  including a scene with three lights of different shapes and power and a large nearby
+  light where both pdfs are comparable. The tolerance is purely statistical (4 combined
+  standard errors).
 
 Mutation testing (`logs/06_mutation_testing.txt`): 28 deliberate bugs were injected
 (for example GGX D/G terms, pdfs, Fresnel, refraction sign, intersection root order, MIS
 weights, Russian roulette, light pdfs, camera FOV, sRGB curve, image flip). Round 1 killed
 22 of them. The 6 survivors led to new tests (exiting-dielectric Fresnel, a multi-light
 NEE scene, camera/orientation and tone-mapping tests, mirror tint). Round 2 re-ran those
-6 against the strengthened suite and all 6 were killed. (Only the survivors were re-run
+6 against the strengthened suite and all 6 were killed. After an independent audit
+(whose own mutants exposed gaps: sRGB applied twice, horizontal flip, wrong sampled pdf,
+hollow glass, GGX/mirror Fresnel angles, one-sided emitters, tinted reflection, CLI
+validation), tests were added for each, and the full suite was re-run with 40 mutants.
+Round 3 killed 38; one mutant definition was broken (fixed and re-run) and one subtle MIS
+bias survived until a large-area-light scene was added. After round 4 all 40 are killed. (Only the survivors were re-run
 in round 2. The mutants were hand-picked, so this shows the tests are sensitive to these
 kinds of bugs; it does not prove the code is bug-free.)
 
@@ -175,6 +183,11 @@ kinds of bugs; it does not prove the code is bug-free.)
   worker threads), so the UI stays interactive only while one pass is fast. Lower
   `--width` for complex scenes.
 - Only spheres and quads, no triangle meshes or textures.
+- TODO (viewer): the original ImGui-based design planned numeric editing of the camera
+  (look-from / look-at), field of view, max depth and samples per pixel in an on-screen
+  panel. The new viewer has no on-screen panel: these are set with command-line flags
+  (`--depth`, `--spp`, `--width`, scene files for camera/FOV) and with mouse/keyboard
+  orbit, zoom and move. An ImGui panel for numeric editing is not implemented yet.
 
 ## License
 

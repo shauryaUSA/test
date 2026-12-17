@@ -2,6 +2,7 @@
 // GLFW/OpenGL window that displays progressive accumulation.
 
 #include <chrono>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -39,6 +40,7 @@ struct Options {
     std::string out = "render.png";
     int frames = -1;      // GUI: auto-exit after N frames
     std::string capture;  // GUI: save the GL framebuffer to this file on exit
+    bool spp_given = false, width_given = false, height_given = false;
 };
 
 void print_usage() {
@@ -78,9 +80,9 @@ bool parse_args(int argc, char** argv, Options& o) {
             else if (a == "--list-scenes") o.list = true;
             else if (a == "--no-nee") o.nee = false;
             else if (a == "--scene") { if (!next(v)) return false; o.scene = v; }
-            else if (a == "--spp") { if (!next(v)) return false; o.spp = std::stoi(v); }
-            else if (a == "--width") { if (!next(v)) return false; o.width = std::stoi(v); }
-            else if (a == "--height") { if (!next(v)) return false; o.height = std::stoi(v); }
+            else if (a == "--spp") { if (!next(v)) return false; o.spp = std::stoi(v); o.spp_given = true; }
+            else if (a == "--width") { if (!next(v)) return false; o.width = std::stoi(v); o.width_given = true; }
+            else if (a == "--height") { if (!next(v)) return false; o.height = std::stoi(v); o.height_given = true; }
             else if (a == "--depth") { if (!next(v)) return false; o.depth = std::stoi(v); }
             else if (a == "--threads") { if (!next(v)) return false; o.threads = std::stoi(v); }
             else if (a == "--seed") { if (!next(v)) return false; o.seed = std::stoull(v); }
@@ -103,6 +105,25 @@ bool parse_args(int argc, char** argv, Options& o) {
             std::cerr << "invalid value for " << a << "\n";
             return false;
         }
+    }
+    // Validate before any rendering work is done.
+    auto has_ext = [](const std::string& p, const std::string& e) {
+        if (p.size() < e.size()) return false;
+        std::string tail = p.substr(p.size() - e.size());
+        for (auto& ch : tail) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        return tail == e;
+    };
+    if (o.spp_given && o.spp <= 0) { std::cerr << "error: --spp must be a positive integer\n"; return false; }
+    if (o.width_given && o.width <= 0) { std::cerr << "error: --width must be positive\n"; return false; }
+    if (o.height_given && o.height <= 0) { std::cerr << "error: --height must be positive\n"; return false; }
+    if (o.threads < 0) { std::cerr << "error: --threads must be >= 0\n"; return false; }
+    if (!has_ext(o.out, ".png") && !has_ext(o.out, ".ppm")) {
+        std::cerr << "error: --out must end in .png or .ppm (got '" << o.out << "')\n";
+        return false;
+    }
+    if (!o.capture.empty() && !has_ext(o.capture, ".png") && !has_ext(o.capture, ".ppm")) {
+        std::cerr << "error: --capture must end in .png or .ppm\n";
+        return false;
     }
     return true;
 }

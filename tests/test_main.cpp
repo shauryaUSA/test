@@ -346,7 +346,7 @@ void bsdf_check(const std::string& name, const Material& m, double cos_o, bool e
 
     double s_sum = 0, s_sq = 0;
     int ok_count = 0;
-    double max_rel_err = 0;
+    double max_rel_err = 0, max_pdf_err = 0;
     for (int i = 0; i < N; ++i) {
         BsdfSample s;
         double w = 0;
@@ -357,6 +357,8 @@ void bsdf_check(const std::string& name, const Material& m, double cos_o, bool e
             double p = m.pdf(wo, s.wi, rec);
             double rel = (luminance(e) / p - w);
             max_rel_err = std::fmax(max_rel_err, std::fabs(rel) / std::fmax(1e-6, w));
+            // The pdf reported with the sample must equal pdf() for that direction.
+            max_pdf_err = std::fmax(max_pdf_err, std::fabs(s.pdf - p) / s.pdf);
         }
         s_sum += w;
         s_sq += w * w;
@@ -382,6 +384,7 @@ void bsdf_check(const std::string& name, const Material& m, double cos_o, bool e
     check_near(Es, Eu, 5 * std::sqrt(se_s * se_s + se_u * se_u) + 2e-3, tag + ": sampled vs uniform albedo");
     check_near(Pu, frac_ok, 5 * std::sqrt(se_p * se_p + se_f * se_f) + 2e-3, tag + ": pdf integral == P(valid sample)");
     check(max_rel_err < 1e-6, tag + ": sample weight == eval/pdf");
+    check(max_pdf_err < 1e-9, tag + ": BsdfSample::pdf == pdf(wo, wi) (max rel err " + std::to_string(max_pdf_err) + ")");
     if (expect_energy_leq_one) check(Es <= 1.0 + 5 * se_s, tag + ": energy conserving (albedo <= 1)");
 }
 
@@ -491,10 +494,175 @@ void test_furnace() {
     }
 }
 
+// Exact 8-bit output of the full pipeline (env radiance -> accumulate -> tonemap -> sRGB -> 8 bit),
+// plus horizontal image orientation.
+void test_output_pipeline() {
+    Scene empty;  // no objects: every camera ray sees the constant environment
+    empty.env.type = Environment::Type::Constant;
+    empty.env.color = Color(0.5, 0.2, 0.0);
+    empty.build();
+    RenderSettings rs;
+    rs.width = 4; rs.height = 2;
+    Renderer r(empty, rs, Camera(Point3(0, 0, 0), Point3(0, 0, -1), Vec3(0, 1, 0), 60.0, 2.0));
+    r.render_samples(3);
+    ToneSettings ts;
+    ts.op = ToneMap::Clamp;
+    ts.srgb = true;
+    auto rgb = r.to_rgb8(ts);
+    // sRGB(0.5) = 0.735357 -> 187.5 -> 188; sRGB(0.2) = 0.484529 -> 123.6 -> 124; sRGB(0) = 0.
+    bool ok = true;
+    for (size_t i = 0; i < rgb.size(); i += 3)
+        if (rgb[i] != 188 || rgb[i + 1] != 124 || rgb[i + 2] != 0) ok = false;
+    std::printf("  8-bit sRGB of linear (0.5, 0.2, 0.0) = (%d, %d, %d), expected (188, 124, 0)\n", rgb[0], rgb[1], rgb[2]);
+    check(ok, "to_rgb8 sRGB output is exactly (188, 124, 0)");
+    ts.srgb = false;
+    rgb = r.to_rgb8(ts);
+    check(rgb[0] == 128 && rgb[1] == 51 && rgb[2] == 0, "to_rgb8 linear output is exactly (128, 51, 0)");
+    check_vec(tonemap(Color(1.0, 0.0031308, 0.04045 / 12.92), ToneSettings{ToneMap::Clamp, 1.0, true}),
+              Color(1.0, 0.0031308 * 12.92, 0.04045), 1e-6, "tonemap(srgb=true) known values");
+
+    // Horizontal orientation: an emitter covering only x > 0 must light the right-hand columns.
+    Scene s;
+    s.env.type = Environment::Type::Constant;
+    s.env.color = Color(0);
+    s.add_quad(Point3(0, -10, -1), Vec3(10, 0, 0), Vec3(0, 20, 0), std::make_shared<DiffuseLight>(Color(1)));
+    s.build();
+    RenderSettings rs2;
+    rs2.width = 16; rs2.height = 8;
+    Renderer r2(s, rs2, Camera(Point3(0, 0, 0), Point3(0, 0, -1), Vec3(0, 1, 0), 90.0, 2.0));
+    r2.render_samples(4);
+    double left = 0, right = 0;
+    for (int y = 0; y < 8; ++y) { left += luminance(r2.pixel(0, y)); right += luminance(r2.pixel(15, y)); }
+    check(right > 7.9 && left < 1e-12, "column 0 is the left (-x) side of the image");
+}
+
+// Targeted material properties.
+void test_material_details() {
+    Rng rng(21);
+    // GGX: Fresnel is evaluated at dot(wo, h), not at dot(n, wo).
+    {
+        const double alpha = 0.3;
+        const Color F0(0.04);
+        GGXLobe lobe{alpha, F0};
+        Vec3 wo = unit_vector(Vec3(0.95, 0, 0.12));   // grazing view
+        Vec3 wi = unit_vector(Vec3(-0.2, 0.1, 0.97));  // near-normal light, h far from n
+        Vec3 h = unit_vector(wo + wi);
+        double NoV = wo.z(), NoL = wi.z();
+        double F = 0.04 + 0.96 * std::pow(1.0 - dot(wo, h), 5);
+        double expected = F * ggx_D(h.z(), alpha) * ggx_G2(NoV, NoL, alpha) / (4 * NoV);
+        double got = lobe.eval_local(wo, wi).x();
+        check_near(got, expected, 1e-12 * expected, "GGX eval uses F(dot(wo,h))");
+        double wrongF = 0.04 + 0.96 * std::pow(1.0 - NoV, 5);
+        check(std::fabs(F - wrongF) > 0.05, "test setup: F(wo.h) and F(n.wo) differ");
+    }
+    // Mirror metal: Schlick Fresnel at grazing incidence.
+    {
+        Metal mirror(Color(0.5, 0.2, 0.9), 0.0);
+        HitRecord rec;
+        rec.normal = Vec3(0, 0, 1);
+        double c = 0.1;
+        Vec3 wo(std::sqrt(1 - c * c), 0, c);
+        BsdfSample s;
+        check(mirror.sample(wo, rec, rng, s), "grazing mirror sample");
+        double m = std::pow(1 - c, 5);
+        check_vec(s.weight, Color(0.5 + 0.5 * m, 0.2 + 0.8 * m, 0.9 + 0.1 * m), 1e-12, "mirror weight = Schlick F at grazing");
+        check_vec(s.wi, Vec3(-wo.x(), 0, c), 1e-12, "grazing mirror direction");
+    }
+    // One-sided emitter: dark from behind; two-sided: bright from both sides.
+    {
+        auto one = std::make_shared<DiffuseLight>(Color(3));
+        auto two = std::make_shared<DiffuseLight>(Color(3), true);
+        HitRecord rec;
+        rec.front_face = false;
+        check_vec(one->emitted(rec), Color(0), 0, "one-sided emitter is black from behind");
+        check_vec(two->emitted(rec), Color(3), 0, "two-sided emitter emits from behind");
+        rec.front_face = true;
+        check_vec(one->emitted(rec), Color(3), 0, "one-sided emitter emits from the front");
+        // Through the renderer: camera behind a downward-facing quad light sees nothing.
+        Scene s;
+        s.env.type = Environment::Type::Constant;
+        s.env.color = Color(0);
+        s.add_quad(Point3(-5, 1, -5), Vec3(10, 0, 0), Vec3(0, 0, 10), one);  // cross(u,v) = -y: faces down
+        s.build();
+        RenderSettings rs;
+        rs.width = 8; rs.height = 8;
+        Renderer above(s, rs, Camera(Point3(0, 3, 0), Point3(0, 0, 0), Vec3(0, 0, -1), 40.0, 1.0));
+        Renderer below(s, rs, Camera(Point3(0, -1, 0), Point3(0, 1, 0), Vec3(0, 0, -1), 40.0, 1.0));
+        above.render_samples(2);
+        below.render_samples(2);
+        check(luminance(above.pixel(4, 4)) == 0.0 && luminance(below.pixel(4, 4)) > 2.9,
+              "rendered one-sided quad light: black from behind, bright from the front");
+    }
+    // Tinted dielectric: tint applies to transmission only, never to reflection.
+    {
+        Dielectric green(1.5, Color(0.2, 0.9, 0.3));
+        HitRecord rec;
+        rec.normal = Vec3(0, 0, 1);
+        rec.front_face = true;
+        Vec3 wo = unit_vector(Vec3(0.8, 0, 0.3));  // fairly grazing: many reflections
+        int nrefl = 0, ntrans = 0;
+        bool ok = true;
+        for (int i = 0; i < 20000; ++i) {
+            BsdfSample s;
+            green.sample(wo, rec, rng, s);
+            if (s.wi.z() > 0) { ++nrefl; if ((s.weight - Color(1)).length() > 0) ok = false; }
+            else { ++ntrans; if ((s.weight - Color(0.2, 0.9, 0.3)).length() > 0) ok = false; }
+        }
+        check(nrefl > 100 && ntrans > 100, "tinted glass: both events sampled");
+        check(ok, "tint applied to transmission only");
+        rec.front_face = false;  // total internal reflection from inside: untinted
+        BsdfSample s;
+        green.sample(unit_vector(Vec3(0.95, 0, 0.2)), rec, rng, s);
+        check_vec(s.weight, Color(1), 0, "total internal reflection is untinted");
+    }
+}
+
+// Hollow glass sphere (outer radius 1, inner radius -0.9): normals, eta on the inner
+// surface, and a white-furnace check through the shell.
+void test_hollow_glass() {
+    auto glass = std::make_shared<Dielectric>(1.5);
+    Sphere inner(Point3(0, 0, 0), -0.9, glass);
+    HitRecord rec;
+    // A ray inside the glass wall travelling inwards hits the inner surface from the glass side.
+    Vec3 dir = unit_vector(Vec3(0.5, 0, -1));
+    Point3 o = Point3(0, 0, 0.95) - 0.5 * dir;
+    check(inner.hit(Ray(o, dir), 1e-4, infinity, rec), "inner surface hit");
+    check_near(rec.p.length(), 0.9, 1e-12, "inner hit point on radius 0.9");
+    check(!rec.front_face, "inner surface of hollow shell is a back face (glass -> air)");
+    check(dot(rec.normal, dir) < 0, "normal faces the incoming ray");
+    // Leaving glass into the air cavity: refracted rays obey 1.5 sin_i = 1.0 sin_t.
+    Vec3 wo = -dir;
+    double cos_i = dot(wo, rec.normal), sin_i = std::sqrt(1 - cos_i * cos_i);
+    Rng rng(4);
+    int nt = 0;
+    bool snell = true;
+    for (int i = 0; i < 2000; ++i) {
+        BsdfSample s;
+        glass->sample(wo, rec, rng, s);
+        if (dot(s.wi, rec.normal) < 0) {
+            ++nt;
+            double cos_t = -dot(s.wi, rec.normal), sin_t = std::sqrt(1 - cos_t * cos_t);
+            if (std::fabs(1.5 * sin_i - sin_t) > 1e-9) snell = false;
+        }
+    }
+    check(nt > 0 && snell, "inner surface uses eta = 1.5 (glass -> air)");
+    // Ray from the cavity outwards hits the inner surface from the air side.
+    check(inner.hit(Ray(Point3(0, 0, 0), Vec3(1, 0, 0)), 1e-4, infinity, rec) && rec.front_face,
+          "from inside the cavity the inner surface is a front face (air -> glass)");
+
+    // Furnace through a hollow shell: lossless, so it must equal the environment.
+    Scene s = furnace_scene(0.5, glass);
+    s.add_sphere(Point3(0, 0, 0), -0.9, glass);
+    FurnaceResult r = furnace_render(s, 64);
+    std::printf("  furnace hollow glass shell: radiance/env = %.5f (+-%.5f)\n", r.mean / 0.5, r.se / 0.5);
+    check(r.discarded == 0, "hollow furnace: no NaN samples");
+    check_near(r.mean / 0.5, 1.0, std::fmax(0.003, 5 * r.se / 0.5), "hollow glass furnace == env");
+}
+
 // ---------------------------------------------------------------------------
 // NEE + MIS must be unbiased: same expected image as pure BSDF sampling.
 void nee_compare_scene(const Scene& s, const std::string& scene_name, int W, int H, int spp_nee, int spp_bsdf) {
-    const int K = 8;
+    const int K = 16;
     double m[2][K];
     for (int mode = 0; mode < 2; ++mode) {
         for (int k = 0; k < K; ++k) {
@@ -521,7 +689,8 @@ void nee_compare_scene(const Scene& s, const std::string& scene_name, int W, int
     }
     std::printf("  %-10s mean luminance: NEE+MIS = %.5f +- %.5f   BSDF-only = %.5f +- %.5f   rel diff = %.4f\n",
                 scene_name.c_str(), mean[0], se[0], mean[1], se[1], (mean[0] - mean[1]) / mean[1]);
-    double tol = 4 * std::sqrt(se[0] * se[0] + se[1] * se[1]) + 0.005 * mean[1];
+    // Pure statistical tolerance (4 combined standard errors, 16 seeds per estimator).
+    double tol = 4 * std::sqrt(se[0] * se[0] + se[1] * se[1]);
     check_near(mean[0], mean[1], tol, scene_name + ": NEE+MIS agrees with BSDF-only sampling");
     check(se[0] < se[1] * 2, scene_name + ": NEE reduces (or does not blow up) variance");
 }
@@ -551,6 +720,23 @@ Scene multi_light_scene() {
     return s;
 }
 
+// A large, nearby light: light-sampling and BSDF-sampling pdfs are comparable, so MIS
+// weights matter (a wrong weight shows up as a clear bias here).
+Scene big_light_scene() {
+    Scene s;
+    s.name = "big-light";
+    s.env.type = Environment::Type::Constant;
+    s.env.color = Color(0);
+    s.camera.lookfrom = Point3(0, 1.5, 5);
+    s.camera.lookat = Point3(0, 0, 0);
+    s.camera.vfov = 50;
+    s.add_sphere(Point3(0, -1000, 0), 1000, std::make_shared<Lambertian>(Color(0.8)));
+    s.add_sphere(Point3(1.8, 0.5, 0.5), 0.5, std::make_shared<PBRMaterial>(Color(0.8, 0.4, 0.2), 0.0, 0.6));
+    s.add_sphere(Point3(0, 2.5, 0), 1.5, std::make_shared<DiffuseLight>(Color(2)));
+    s.build();
+    return s;
+}
+
 void test_nee_mis() {
     nee_compare("cornell", 48, 48, 32, 128);
     nee_compare("materials", 64, 36, 32, 128);
@@ -558,6 +744,7 @@ void test_nee_mis() {
     Scene ml = multi_light_scene();
     check(ml.lights.size() == 3, "multi-light scene has 3 lights");
     nee_compare_scene(ml, "multi-light", 64, 36, 32, 128);
+    nee_compare_scene(big_light_scene(), "big-light", 64, 36, 16, 64);
 }
 
 // ---------------------------------------------------------------------------
@@ -683,6 +870,9 @@ int main(int argc, char** argv) {
         {"schlick", test_schlick},
         {"camera", test_camera},
         {"tonemap", test_tonemap},
+        {"output_pipeline", test_output_pipeline},
+        {"material_details", test_material_details},
+        {"hollow_glass", test_hollow_glass},
         {"ggx", test_ggx},
         {"bsdf_consistency", test_bsdf_consistency},
         {"furnace", test_furnace},
