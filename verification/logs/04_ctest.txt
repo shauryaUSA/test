@@ -1,0 +1,121 @@
+$ ctest --test-dir <build> --output-on-failure --no-tests=error -V
+UpdateCTestConfiguration  from :<build>/DartConfiguration.tcl
+Test project <build>
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: cpp_codec
+
+1: Test command: <build>\test_codec.exe
+1: Working Directory: <build>
+1: Test timeout computed to be: 10000000
+1: [PASS] enum_values_match_schema
+1: [PASS] sizes_match_schema
+1: [PASS] text_helpers
+1: [PASS] equality_detects_every_field
+1: [PASS] golden_login_request
+1: [PASS] golden_new_order_full
+1: [PASS] golden_new_order_empty
+1: [PASS] golden_logout
+1: [PASS] golden_new_order_expire_time_only
+1: [PASS] round_trip_login_request
+1: [PASS] round_trip_new_order_variants
+1: [PASS] round_trip_logout
+1: [PASS] decode_resets_previous_contents
+1: [PASS] decode_ignores_trailing_bytes_and_reports_consumed
+1: [PASS] truncated_inputs_rejected
+1: [PASS] null_input_rejected
+1: [PASS] bad_start_of_message
+1: [PASS] wrong_message_type
+1: [PASS] bad_length_field
+1: [PASS] length_smaller_than_itself_never_reads_past_input
+1: [PASS] bad_enum_values
+1: [PASS] unknown_bitfield_bits
+1: [PASS] bad_group_counts
+1: [PASS] optional_field_presence_bit_without_data
+1: [PASS] encode_small_buffers
+1: [PASS] encode_rejects_too_many_rows
+1: [PASS] encode_rejects_invalid_enums
+1:     fuzz: accepted 68 random and 9782 mutated inputs, 0 re-encode mismatches
+1: [PASS] fuzz_random_and_mutated_inputs
+1: test_codec (schema.yaml): 28 tests, 193 checks, 0 failed checks, 0 failed tests
+1/4 Test #1: cpp_codec ........................   Passed    0.18 sec
+test 2
+    Start 2: cpp_features
+
+2: Test command: <build>\test_features.exe
+2: Working Directory: <build>
+2: Test timeout computed to be: 10000000
+2: [PASS] numbers_golden
+2: [PASS] numbers_round_trip_extremes
+2: [PASS] numbers_constants_and_sizes
+2: [PASS] numbers_default_has_invalid_enum
+2: [PASS] numbers_negative
+2: [PASS] numbers_little_endian_override_is_honoured
+2: [PASS] optionals_golden
+2: [PASS] optionals_each_bit_round_trips
+2: [PASS] optionals_negative
+2: [PASS] rows_golden
+2: [PASS] rows_round_trip_limits
+2: [PASS] rows_negative
+2: [PASS] framed_golden_and_limits
+2:     fuzz: accepted 12172 mutated inputs, 0 re-encode mismatches
+2: [PASS] fuzz_mutated_inputs
+2: test_features (tests/schemas/features.yaml): 14 tests, 202 checks, 0 failed checks, 0 failed tests
+2/4 Test #2: cpp_features .....................   Passed    0.18 sec
+test 3
+    Start 3: cpp_legacy
+
+3: Test command: <build>\test_legacy.exe
+3: Working Directory: <build>
+3: Test timeout computed to be: 10000000
+3: [PASS] legacy_login_golden
+3: [PASS] legacy_new_order_golden
+3: [PASS] legacy_original_scenarios
+3: [PASS] legacy_small_buffer_and_corruption
+3: test_legacy (tests/schemas/legacy.yaml): 4 tests, 30 checks, 0 failed checks, 0 failed tests
+3/4 Test #3: cpp_legacy .......................   Passed    0.59 sec
+test 4
+    Start 4: python_generator
+
+4: Test command: <repo>\.venv\Scripts\python.exe "-m" "unittest" "discover" "-s" "tests" "-p" "test_*.py" "-v"
+4: Working Directory: <repo>
+4: Test timeout computed to be: 10000000
+4: test_generates_files (test_generator.CliTest.test_generates_files) ... ok
+4: test_schema_error_exit_code_and_no_output (test_generator.CliTest.test_schema_error_exit_code_and_no_output) ... ok
+4: test_constant_literals (test_generator.FeatureSchemaModelTest.test_constant_literals) ... ok
+4: test_endianness (test_generator.FeatureSchemaModelTest.test_endianness) ... ok
+4: test_sizes (test_generator.FeatureSchemaModelTest.test_sizes) ... ok
+4: test_literals (test_generator.IntLiteralTest.test_literals) ... ok
+4: test_original_schema_still_accepted (test_generator.LegacySchemaTest.test_original_schema_still_accepted) ... ok
+4: test_bitfield_and_group (test_generator.MainSchemaModelTest.test_bitfield_and_group) ... ok
+4: test_constants_resolved (test_generator.MainSchemaModelTest.test_constants_resolved) ... ok
+4: test_enum_forms (test_generator.MainSchemaModelTest.test_enum_forms) ... ok
+4: test_header_prepended_to_every_message (test_generator.MainSchemaModelTest.test_header_prepended_to_every_message) ... ok
+4: test_min_sizes_hand_computed (test_generator.MainSchemaModelTest.test_min_sizes_hand_computed) ... ok
+4: test_top_level (test_generator.MainSchemaModelTest.test_top_level) ... ok
+4: test_committed_headers_are_up_to_date (test_generator.RenderTest.test_committed_headers_are_up_to_date)
+4: The checked-in Msgs.h/Encoder.h/Decoder.h must equal a fresh render of schema.yaml. ... ok
+4: test_deterministic (test_generator.RenderTest.test_deterministic) ... ok
+4: test_endianness_reaches_generated_code (test_generator.RenderTest.test_endianness_reaches_generated_code) ... ok
+4: test_namespace_wrapping (test_generator.RenderTest.test_namespace_wrapping) ... ok
+4: test_output_hygiene (test_generator.RenderTest.test_output_hygiene) ... ok
+4: test_cases (test_generator.SchemaErrorTest.test_cases) ... ok
+4: test_invalid_yaml_file (test_generator.SchemaErrorTest.test_invalid_yaml_file) ... ok
+4: test_endian_override_on_group_count_only (test_generator.ValidValueFormsTest.test_endian_override_on_group_count_only) ... ok
+4: test_value_forms (test_generator.ValidValueFormsTest.test_value_forms) ... ok
+4: 
+4: ----------------------------------------------------------------------
+4: Ran 22 tests in 1.321s
+4: 
+4: OK
+4/4 Test #4: python_generator .................   Passed    2.31 sec
+
+100% tests passed out of 4
+
+Total Test time (real) =   3.31 sec
+exit=0

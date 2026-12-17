@@ -1,0 +1,38 @@
+$ cmake --build <build> -j 8
+[  5%] Generating C++ codec 'main' from <repo>/schema.yaml
+[ 11%] Generating C++ codec 'legacy' from <repo>/tests/schemas/legacy.yaml
+[ 16%] Generating C++ codec 'features' from <repo>/tests/schemas/features.yaml
+generated <build>/generated/features\Msgs.h
+generated <build>/generated/features\Encoder.h
+generated <build>/generated/features\Decoder.h
+generated <build>/generated/main\Msgs.h
+generated <build>/generated/main\Encoder.h
+generated <build>/generated/main\Decoder.h
+generated <build>/generated/legacy\Msgs.h
+generated <build>/generated/legacy\Encoder.h
+generated <build>/generated/legacy\Decoder.h
+[ 16%] Built target codec_legacy_headers
+[ 16%] Built target codec_features_headers
+[ 16%] Built target codec_main_headers
+[ 22%] Building CXX object CMakeFiles/test_codec.dir/tests/test_codec.cpp.obj
+[ 27%] Building CXX object CMakeFiles/header_check_legacy.dir/header_checks/legacy_Msgs.h.cpp.obj
+[ 38%] Building CXX object CMakeFiles/test_features.dir/tests/test_features.cpp.obj
+[ 38%] Building CXX object CMakeFiles/test_legacy.dir/tests/test_legacy.cpp.obj
+[ 50%] Building CXX object CMakeFiles/header_check_legacy.dir/header_checks/legacy_Encoder.h.cpp.obj
+[ 50%] Building CXX object CMakeFiles/header_check_main.dir/header_checks/main_Msgs.h.cpp.obj
+[ 55%] Building CXX object CMakeFiles/header_check_legacy.dir/header_checks/legacy_Decoder.h.cpp.obj
+[ 61%] Building CXX object CMakeFiles/header_check_features.dir/header_checks/features_Msgs.h.cpp.obj
+[ 66%] Building CXX object CMakeFiles/header_check_features.dir/header_checks/features_Encoder.h.cpp.obj
+[ 72%] Building CXX object CMakeFiles/header_check_main.dir/header_checks/main_Encoder.h.cpp.obj
+[ 77%] Building CXX object CMakeFiles/header_check_features.dir/header_checks/features_Decoder.h.cpp.obj
+[ 83%] Building CXX object CMakeFiles/header_check_main.dir/header_checks/main_Decoder.h.cpp.obj
+[ 83%] Built target header_check_legacy
+[ 88%] Linking CXX executable test_legacy.exe
+[ 94%] Linking CXX executable test_codec.exe
+[100%] Linking CXX executable test_features.exe
+[100%] Built target test_legacy
+[100%] Built target test_codec
+[100%] Built target test_features
+[100%] Built target header_check_main
+[100%] Built target header_check_features
+exit=0

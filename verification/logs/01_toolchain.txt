@@ -1,0 +1,11 @@
+# Toolchain
+$ c++ --version
+c++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0
+$ g++ --version
+g++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0
+$ cmake --version
+cmake version 4.4.4
+$ <repo>/.venv/Scripts/python --version
+Python 3.14.7
+$ <repo>/.venv/Scripts/python -c 'import yaml, jinja2; print(yaml.__version__, jinja2.__version__)'
+6.0.5 3.1.6

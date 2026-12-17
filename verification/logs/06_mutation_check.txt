@@ -1,0 +1,28 @@
+$ .venv/Scripts/python verification/mutation_check.py
+control (unmodified): PASS - all suites passed
+mutant 'writer ignores big endian': KILLED - tests/test_features.cpp: 7 failing test(s) e.g. ['[FAIL] numbers_golden', '[FAIL] numbers_round_trip_extremes']
+mutant 'reader ignores big endian': KILLED - tests/test_features.cpp: 10 failing test(s) e.g. ['[FAIL] numbers_golden', '[FAIL] numbers_round_trip_extremes']
+mutant 'decoder skips enum validation': KILLED - tests/test_codec.cpp: 2 failing test(s) e.g. ['[FAIL] bad_enum_values', '[FAIL] fuzz_random_and_mutated_inputs']
+mutant 'decoder skips trailing-frame check': KILLED - tests/test_codec.cpp: 3 failing test(s) e.g. ['[FAIL] bad_length_field', '[FAIL] bad_group_counts']
+mutant 'decoder accepts unknown bitmap bits': KILLED - tests/test_codec.cpp: 2 failing test(s) e.g. ['[FAIL] unknown_bitfield_bits', '[FAIL] fuzz_random_and_mutated_inputs']
+mutant 'decoder ignores max_count': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] bad_group_counts']
+mutant 'decoder skips constant check': KILLED - tests/test_codec.cpp: 3 failing test(s) e.g. ['[FAIL] bad_start_of_message', '[FAIL] wrong_message_type']
+mutant 'bitmap bits numbered from 1': KILLED - tests/test_codec.cpp: 4 failing test(s) e.g. ['[FAIL] golden_new_order_full', '[FAIL] golden_new_order_expire_time_only']
+mutant 'bitmap bytes written big endian': KILLED - tests/test_features.cpp: 3 failing test(s) e.g. ['[FAIL] optionals_golden', '[FAIL] optionals_each_bit_round_trips']
+mutant 'length value always excludes itself': KILLED - tests/test_codec.cpp: 9 failing test(s) e.g. ['[FAIL] golden_login_request', '[FAIL] golden_new_order_full']
+mutant 'encoder skips enum validation': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] encode_rejects_invalid_enums']
+mutant 'encoder ignores group limit': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] encode_rejects_too_many_rows']
+mutant 'encoder checks capacity off by one': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] encode_small_buffers']
+mutant 'char arrays truncated by one byte': KILLED - tests/test_codec.cpp: 11 failing test(s) e.g. ['[FAIL] golden_login_request', '[FAIL] golden_new_order_full']
+mutant 'equality ignores last field': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] equality_detects_every_field']
+mutant 'group row size miscomputed': KILLED - tests/test_codec.cpp: 6 failing test(s) e.g. ['[FAIL] sizes_match_schema', '[FAIL] golden_new_order_full']
+mutant 'decoder does not reset the message': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] decode_resets_previous_contents']
+mutant 'decoder accepts length smaller than itself': KILLED - tests/test_codec.cpp: 1 failing test(s) e.g. ['[FAIL] length_smaller_than_itself_never_reads_past_input']
+mutant 'generator: duplicate enum values accepted': KILLED - python unit tests failed: ['FAIL: test_cases (test_generator.SchemaErrorTest.test_cases) [duplicate enum value]']
+mutant 'generator: constant range not checked': KILLED - python unit tests failed: ['FAIL: test_cases (test_generator.SchemaErrorTest.test_cases) [constant out of range]', 'FAIL: test_cases (test_generator.SchemaErrorTest.test_cases) [negative into unsigned]']
+mutant 'generator: nested groups allowed': KILLED - python unit tests failed: ['FAIL: test_cases (test_generator.SchemaErrorTest.test_cases) [nested group]', 'FAIL: test_cases (test_generator.SchemaErrorTest.test_cases) [bitfield in group]']
+mutant 'generator: bitmap size ignored in min size': KILLED - tests/test_codec.cpp: 8 failing test(s) e.g. ['[FAIL] sizes_match_schema', '[FAIL] golden_new_order_full']
+mutant 'generator: per-field endian override ignored': KILLED - tests/test_features.cpp: 6 failing test(s) e.g. ['[FAIL] numbers_golden', '[FAIL] numbers_negative']
+mutant 'optional fields decoded in reverse order': KILLED - tests/test_codec.cpp: 5 failing test(s) e.g. ['[FAIL] golden_new_order_full', '[FAIL] golden_new_order_expire_time_only']
+24/24 mutants killed
+exit=0

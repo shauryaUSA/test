@@ -1,0 +1,49 @@
+# Baseline: original commit 25317ab, before any changes
+$ g++ --version
+g++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0
+$ g++ -std=c++17 -Wall -Wextra -Werror test.cpp -o %TEMP%/baseline.exe
+test.cpp: In function 'int main()':
+test.cpp:41:11: error: 'void* memset(void*, int, size_t)' clearing an object of type 'class NewOrder' with no trivial copy-assignment; use assignment or value-initialization instead [-Werror=class-memaccess]
+   41 |     memset(&new_order, 0, sizeof(new_order));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from test.cpp:5:
+Msgs.h:48:7: note: 'class NewOrder' declared here
+   48 | class NewOrder {
+      |       ^~~~~~~~
+test.cpp:72:11: error: 'void* memset(void*, int, size_t)' clearing an object of type 'class NewOrder' with no trivial copy-assignment; use assignment or value-initialization instead [-Werror=class-memaccess]
+   72 |     memset(&empty_order, 0, sizeof(empty_order));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Msgs.h:48:7: note: 'class NewOrder' declared here
+   48 | class NewOrder {
+      |       ^~~~~~~~
+test.cpp:88:11: error: 'void* memset(void*, int, size_t)' clearing an object of type 'class NewOrder' with no trivial copy-assignment; use assignment or value-initialization instead [-Werror=class-memaccess]
+   88 |     memset(&full_order, 0, sizeof(full_order));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Msgs.h:48:7: note: 'class NewOrder' declared here
+   48 | class NewOrder {
+      |       ^~~~~~~~
+test.cpp:109:11: error: 'void* memset(void*, int, size_t)' clearing an object of type 'class NewOrder' with no trivial copy-assignment; use assignment or value-initialization instead [-Werror=class-memaccess]
+  109 |     memset(&no_opt_order, 0, sizeof(no_opt_order));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Msgs.h:48:7: note: 'class NewOrder' declared here
+   48 | class NewOrder {
+      |       ^~~~~~~~
+In file included from test.cpp:6:
+Encoder.h: In instantiation of 'static bool Encoder::encode(char*, int&, const T&, int) [with T = unsigned char]':
+Encoder.h:22:20:   required from here
+   22 |         if (!encode(buffer, offset, msg.MessageType, buffer_size)) return -1;
+      |              ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Encoder.h:9:32: error: comparison of integer expressions of different signedness: 'long long unsigned int' and 'int' [-Werror=sign-compare]
+    9 |         if (offset + sizeof(T) > buffer_size) {
+      |             ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+Encoder.h: In instantiation of 'static bool Encoder::encode(char*, int&, const T&, int) [with T = char [10]]':
+Encoder.h:26:20:   required from here
+   26 |         if (!encode(buffer, offset, msg.Username, buffer_size)) return -1;
+      |              ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Encoder.h:9:32: error: comparison of integer expressions of different signedness: 'long long unsigned int' and 'int' [-Werror=sign-compare]
+    9 |         if (offset + sizeof(T) > buffer_size) {
+exit=1
+$ g++ -std=c++17 test.cpp (no warnings flags)
+exit=0
+All tests passed!
+run exit=0

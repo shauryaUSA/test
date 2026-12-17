@@ -1,0 +1,87 @@
+# Second schema used only by tests/test_features.cpp. It exercises what the
+# main schema does not: big-endian default byte order, per-field endian
+# overrides, signed integers (including extreme values), a char field with a
+# constant, a length field that excludes itself, a uint16_t group count,
+# a 9-field bitfield (2 bitmap bytes), an explicit wider bitmap, a uint16_t
+# enum and a message without a length field.
+
+namespace: feat
+endian: big
+
+constants:
+  Magic: {type: uint32_t, value: 0xCAFEF00D}
+  Version: {type: int8_t, value: -2}
+
+enums:
+  Kind:
+    type: uint16_t
+    values:
+      Alpha: 0x0102
+      Beta: 0xFFFE
+  Flag: {Clear: 0, Set: 1}   # note: unquoted On/Off would be YAML booleans
+
+messages:
+  Numbers:
+    - {name: Magic, type: uint32_t, value: constants.Magic}
+    - {name: Tag, type: char, value: 'N'}
+    - {name: Size, type: length, encoding: uint32_t, includes_self: false}
+    - {name: U8, type: uint8_t}
+    - {name: U16, type: uint16_t}
+    - {name: U32, type: uint32_t}
+    - {name: U64, type: uint64_t}
+    - {name: I8, type: int8_t}
+    - {name: I16, type: int16_t}
+    - {name: I32, type: int32_t}
+    - {name: I64, type: int64_t}
+    - {name: LittleU32, type: uint32_t, endian: little}
+    - {name: LittleI16, type: int16_t, endian: little}
+    - {name: KindBig, type: Kind}
+    - {name: KindLittle, type: Kind, endian: little}
+    - {name: Letter, type: char}
+
+  Optionals:
+    - {name: Version, type: int8_t, value: constants.Version}
+    - name: Opt
+      type: bitfield
+      fields:
+        - {name: F0, type: uint8_t}
+        - {name: F1, type: uint16_t}
+        - {name: F2, type: int32_t}
+        - {name: F3, type: char}
+        - {name: F4, type: "char[3]"}
+        - {name: F5, type: Kind}
+        - {name: F6, type: Flag}
+        - {name: F7, type: uint64_t, endian: little}
+        - {name: F8, type: int16_t}
+    - name: Wide
+      type: bitfield
+      bytes: 3
+      fields:
+        - {name: W0, type: uint8_t}
+
+  Rows:
+    - {name: Kind, type: Kind, value: enums.Kind.Beta}
+    - name: Items
+      type: group
+      count: uint16_t
+      endian: little          # applies to the count itself; members use their own/global order
+      fields:
+        - {name: Id, type: uint32_t}
+        - {name: Flag, type: Flag}
+        - {name: Code, type: "char[2]"}
+    - name: Notes
+      type: group
+      count: uint8_t
+      max_count: 3
+      fields:
+        - {name: Value, type: int16_t}
+
+  # One-byte length field at offset 0 that counts itself; large enough groups
+  # cannot be framed, which the encoder must report as BadLength.
+  Framed:
+    - {name: Len, type: length, encoding: uint8_t, includes_self: true}
+    - name: Blobs
+      type: group
+      count: uint8_t
+      fields:
+        - {name: Data, type: "char[50]"}
