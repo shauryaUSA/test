@@ -1,0 +1,386 @@
+UpdateCTestConfiguration  from :<repo>/build/DartConfiguration.tcl
+Test project <repo>/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+      Start  1: vector
+
+1: Test command: <repo>\build\rt_tests.exe "vector"
+1: Working Directory: <repo>/build
+1: Test timeout computed to be: 10000000
+1: [ RUN  ] vector
+1: [ PASS ] vector (35 checks, 0 failed)
+1: 35 checks, 0 failures
+ 1/25 Test  #1: vector ...........................   Passed    0.15 sec
+test 2
+      Start  2: ray_sphere
+
+2: Test command: <repo>\build\rt_tests.exe "ray_sphere"
+2: Working Directory: <repo>/build
+2: Test timeout computed to be: 10000000
+2: [ RUN  ] ray_sphere
+2: [ PASS ] ray_sphere (29 checks, 0 failed)
+2: 29 checks, 0 failures
+ 2/25 Test  #2: ray_sphere .......................   Passed    0.03 sec
+test 3
+      Start  3: quad
+
+3: Test command: <repo>\build\rt_tests.exe "quad"
+3: Working Directory: <repo>/build
+3: Test timeout computed to be: 10000000
+3: [ RUN  ] quad
+3: [ PASS ] quad (10 checks, 0 failed)
+3: 10 checks, 0 failures
+ 3/25 Test  #3: quad .............................   Passed    0.07 sec
+test 4
+      Start  4: reflect_refract
+
+4: Test command: <repo>\build\rt_tests.exe "reflect_refract"
+4: Working Directory: <repo>/build
+4: Test timeout computed to be: 10000000
+4: [ RUN  ] reflect_refract
+4: [ PASS ] reflect_refract (23 checks, 0 failed)
+4: 23 checks, 0 failures
+ 4/25 Test  #4: reflect_refract ..................   Passed    0.04 sec
+test 5
+      Start  5: schlick
+
+5: Test command: <repo>\build\rt_tests.exe "schlick"
+5: Working Directory: <repo>/build
+5: Test timeout computed to be: 10000000
+5: [ RUN  ] schlick
+5:   dielectric normal-incidence reflect fraction = 0.03943 (expected 0.04, se 0.00044)
+5:   dielectric exiting (sin_i=0.6) reflect fraction = 0.09521 (expected 0.09484)
+5: [ PASS ] schlick (13 checks, 0 failed)
+5: 13 checks, 0 failures
+ 5/25 Test  #5: schlick ..........................   Passed    0.04 sec
+test 6
+      Start  6: camera
+
+6: Test command: <repo>\build\rt_tests.exe "camera"
+6: Working Directory: <repo>/build
+6: Test timeout computed to be: 10000000
+6: [ RUN  ] camera
+6: [ PASS ] camera (11 checks, 0 failed)
+6: 11 checks, 0 failures
+ 6/25 Test  #6: camera ...........................   Passed    0.03 sec
+test 7
+      Start  7: tonemap
+
+7: Test command: <repo>\build\rt_tests.exe "tonemap"
+7: Working Directory: <repo>/build
+7: Test timeout computed to be: 10000000
+7: [ RUN  ] tonemap
+7: [ PASS ] tonemap (11 checks, 0 failed)
+7: 11 checks, 0 failures
+ 7/25 Test  #7: tonemap ..........................   Passed    0.04 sec
+test 8
+      Start  8: output_pipeline
+
+8: Test command: <repo>\build\rt_tests.exe "output_pipeline"
+8: Working Directory: <repo>/build
+8: Test timeout computed to be: 10000000
+8: [ RUN  ] output_pipeline
+8:   8-bit sRGB of linear (0.5, 0.2, 0.0) = (188, 124, 0), expected (188, 124, 0)
+8: [ PASS ] output_pipeline (6 checks, 0 failed)
+8: 6 checks, 0 failures
+ 8/25 Test  #8: output_pipeline ..................   Passed    0.04 sec
+test 9
+      Start  9: material_details
+
+9: Test command: <repo>\build\rt_tests.exe "material_details"
+9: Working Directory: <repo>/build
+9: Test timeout computed to be: 10000000
+9: [ RUN  ] material_details
+9: [ PASS ] material_details (24 checks, 0 failed)
+9: 24 checks, 0 failures
+ 9/25 Test  #9: material_details .................   Passed    0.10 sec
+test 10
+      Start 10: hollow_glass
+
+10: Test command: <repo>\build\rt_tests.exe "hollow_glass"
+10: Working Directory: <repo>/build
+10: Test timeout computed to be: 10000000
+10: [ RUN  ] hollow_glass
+10:   furnace hollow glass shell: radiance/env = 1.00057 (+-0.00141)
+10: [ PASS ] hollow_glass (8 checks, 0 failed)
+10: 8 checks, 0 failures
+10/25 Test #10: hollow_glass .....................   Passed    0.06 sec
+test 11
+      Start 11: ggx
+
+11: Test command: <repo>\build\rt_tests.exe "ggx"
+11: Working Directory: <repo>/build
+11: Test timeout computed to be: 10000000
+11: [ RUN  ] ggx
+11: [ PASS ] ggx (9 checks, 0 failed)
+11: 9 checks, 0 failures
+11/25 Test #11: ggx ..............................   Passed    0.25 sec
+test 12
+      Start 12: bsdf_consistency
+
+12: Test command: <repo>\build\rt_tests.exe "bsdf_consistency"
+12: Working Directory: <repo>/build
+12: Test timeout computed to be: 10000000
+12: [ RUN  ] bsdf_consistency
+12:   Lambertian(0.7)              cos_o=0.90  albedo(sampled)=0.7000+-0.0000  albedo(uniform)=0.7003+-0.0006  int(pdf)=1.0004+-0.0009  P(valid)=1.0000  max|w-f/p|/w=3.17e-16
+12:   Metal(white, r=0.5)          cos_o=0.90  albedo(sampled)=0.9073+-0.0004  albedo(uniform)=0.9078+-0.0024  int(pdf)=0.9398+-0.0024  P(valid)=0.9393  max|w-f/p|/w=4.67e-16
+12:   Metal(gold, r=0.8)           cos_o=0.90  albedo(sampled)=0.4461+-0.0005  albedo(uniform)=0.4462+-0.0004  int(pdf)=0.7199+-0.0004  P(valid)=0.7196  max|w-f/p|/w=5.85e-16
+12:   PBR(white, m=0, r=0.5)       cos_o=0.90  albedo(sampled)=0.9967+-0.0002  albedo(uniform)=0.9970+-0.0009  int(pdf)=0.9944+-0.0010  P(valid)=0.9940  max|w-f/p|/w=6.46e-16
+12:   PBR(white, m=1, r=0.7)       cos_o=0.90  albedo(sampled)=0.6940+-0.0006  albedo(uniform)=0.6938+-0.0009  int(pdf)=0.8101+-0.0008  P(valid)=0.8101  max|w-f/p|/w=5.70e-16
+12:   PBR(red, m=0.5, r=0.4)       cos_o=0.90  albedo(sampled)=0.2253+-0.0000  albedo(uniform)=0.2257+-0.0006  int(pdf)=0.9856+-0.0027  P(valid)=0.9835  max|w-f/p|/w=4.84e-16
+12:   Lambertian(0.7)              cos_o=0.50  albedo(sampled)=0.7000+-0.0000  albedo(uniform)=0.7003+-0.0006  int(pdf)=1.0004+-0.0009  P(valid)=1.0000  max|w-f/p|/w=3.17e-16
+12:   Metal(white, r=0.5)          cos_o=0.50  albedo(sampled)=0.8573+-0.0004  albedo(uniform)=0.8506+-0.0031  int(pdf)=0.9232+-0.0032  P(valid)=0.9300  max|w-f/p|/w=6.13e-16
+12:   Metal(gold, r=0.8)           cos_o=0.50  albedo(sampled)=0.4950+-0.0005  albedo(uniform)=0.4950+-0.0005  int(pdf)=0.7899+-0.0007  P(valid)=0.7897  max|w-f/p|/w=5.94e-16
+12:   PBR(white, m=0, r=0.5)       cos_o=0.50  albedo(sampled)=0.9859+-0.0002  albedo(uniform)=0.9863+-0.0009  int(pdf)=0.9936+-0.0009  P(valid)=0.9931  max|w-f/p|/w=6.51e-16
+12:   PBR(white, m=1, r=0.7)       cos_o=0.50  albedo(sampled)=0.7046+-0.0006  albedo(uniform)=0.7051+-0.0011  int(pdf)=0.8444+-0.0012  P(valid)=0.8435  max|w-f/p|/w=5.82e-16
+12:   PBR(red, m=0.5, r=0.4)       cos_o=0.50  albedo(sampled)=0.2418+-0.0001  albedo(uniform)=0.2424+-0.0009  int(pdf)=0.9779+-0.0037  P(valid)=0.9757  max|w-f/p|/w=5.97e-16
+12:   Lambertian(0.7)              cos_o=0.20  albedo(sampled)=0.7000+-0.0000  albedo(uniform)=0.7003+-0.0006  int(pdf)=1.0004+-0.0009  P(valid)=1.0000  max|w-f/p|/w=3.17e-16
+12:   Metal(white, r=0.5)          cos_o=0.20  albedo(sampled)=0.8482+-0.0004  albedo(uniform)=0.8430+-0.0037  int(pdf)=0.9394+-0.0043  P(valid)=0.9441  max|w-f/p|/w=5.62e-16
+12:   Metal(gold, r=0.8)           cos_o=0.20  albedo(sampled)=0.6008+-0.0004  albedo(uniform)=0.6007+-0.0006  int(pdf)=0.8921+-0.0008  P(valid)=0.8920  max|w-f/p|/w=5.84e-16
+12:   PBR(white, m=0, r=0.5)       cos_o=0.20  albedo(sampled)=0.7741+-0.0003  albedo(uniform)=0.7749+-0.0011  int(pdf)=0.9816+-0.0016  P(valid)=0.9801  max|w-f/p|/w=5.66e-16
+12:   PBR(white, m=1, r=0.7)       cos_o=0.20  albedo(sampled)=0.7931+-0.0005  albedo(uniform)=0.7939+-0.0013  int(pdf)=0.9171+-0.0015  P(valid)=0.9158  max|w-f/p|/w=5.95e-16
+12:   PBR(red, m=0.5, r=0.4)       cos_o=0.20  albedo(sampled)=0.3130+-0.0002  albedo(uniform)=0.3156+-0.0027  int(pdf)=0.9647+-0.0069  P(valid)=0.9587  max|w-f/p|/w=6.08e-16
+12: [ PASS ] bsdf_consistency (90 checks, 0 failed)
+12: 90 checks, 0 failures
+12/25 Test #12: bsdf_consistency .................   Passed    3.46 sec
+test 13
+      Start 13: furnace
+
+13: Test command: <repo>\build\rt_tests.exe "furnace"
+13: Working Directory: <repo>/build
+13: Test timeout computed to be: 600
+13: [ RUN  ] furnace
+13:   furnace Lambertian albedo 1          radiance/env = 1.00000 (+-0.00000)  expected [1.00, 1.00]
+13:   furnace Mirror metal F0=1            radiance/env = 1.00000 (+-0.00000)  expected [1.00, 1.00]
+13:   furnace Glass ior 1.5                radiance/env = 1.00008 (+-0.00001)  expected [1.00, 1.00]
+13:   furnace GGX metal F0=1 r=0.5         radiance/env = 0.90398 (+-0.00156)  expected [0.85, 1.00]
+13:   furnace PBR white dielectric r=0.5   radiance/env = 0.99648 (+-0.00059)  expected [0.85, 1.00]
+13:   furnace 7 overlapping white spheres  radiance/env = 0.99987 (+-0.00009)  expected 1
+13:   builtin furnace scene: radiance = 0.500000 (env 0.5)
+13: [ PASS ] furnace (14 checks, 0 failed)
+13: 14 checks, 0 failures
+13/25 Test #13: furnace ..........................   Passed    0.46 sec
+test 14
+      Start 14: nee_mis
+
+14: Test command: <repo>\build\rt_tests.exe "nee_mis"
+14: Working Directory: <repo>/build
+14: Test timeout computed to be: 600
+14: [ RUN  ] nee_mis
+14:   cornell    mean luminance: NEE+MIS = 0.17772 +- 0.00069   BSDF-only = 0.17676 +- 0.00054   rel diff = 0.0054
+14:   materials  mean luminance: NEE+MIS = 0.34348 +- 0.00045   BSDF-only = 0.34394 +- 0.00042   rel diff = -0.0013
+14:   roughness  mean luminance: NEE+MIS = 0.27947 +- 0.00021   BSDF-only = 0.28003 +- 0.00029   rel diff = -0.0020
+14:   multi-light mean luminance: NEE+MIS = 0.18751 +- 0.00034   BSDF-only = 0.18756 +- 0.00024   rel diff = -0.0003
+14:   big-light  mean luminance: NEE+MIS = 0.29080 +- 0.00014   BSDF-only = 0.29086 +- 0.00033   rel diff = -0.0002
+14: [ PASS ] nee_mis (171 checks, 0 failed)
+14: 171 checks, 0 failures
+14/25 Test #14: nee_mis ..........................   Passed   13.34 sec
+test 15
+      Start 15: render_sanity
+
+15: Test command: <repo>\build\rt_tests.exe "render_sanity"
+15: Working Directory: <repo>/build
+15: Test timeout computed to be: 600
+15: [ RUN  ] render_sanity
+15:   materials  96x54 16spp: mean=0.3431 min=0.0058 max=11.5235 nonfinite=0 discarded=0 max8bit=255
+15:   cornell    96x96 16spp: mean=0.1776 min=0.0000 max=15.0000 nonfinite=0 discarded=0 max8bit=255
+15:   random     96x54 16spp: mean=0.4224 min=0.0015 max=1.0000 nonfinite=0 discarded=0 max8bit=232
+15:   roughness  96x54 16spp: mean=0.2790 min=0.0212 max=11.2846 nonfinite=0 discarded=0 max8bit=255
+15:   furnace    96x96 16spp: mean=0.5000 min=0.5000 max=0.5000 nonfinite=0 discarded=0 max8bit=206
+15: [ PASS ] render_sanity (29 checks, 0 failed)
+15: 29 checks, 0 failures
+15/25 Test #15: render_sanity ....................   Passed    0.17 sec
+test 16
+      Start 16: scene_file
+
+16: Test command: <repo>\build\rt_tests.exe "scene_file"
+16: Working Directory: <repo>/build
+16: Test timeout computed to be: 10000000
+16: [ RUN  ] scene_file
+16: [ PASS ] scene_file (14 checks, 0 failed)
+16: 14 checks, 0 failures
+16/25 Test #16: scene_file .......................   Passed    0.05 sec
+test 17
+      Start 17: determinism
+
+17: Test command: <repo>\build\rt_tests.exe "determinism"
+17: Working Directory: <repo>/build
+17: Test timeout computed to be: 10000000
+17: [ RUN  ] determinism
+17: [ PASS ] determinism (1 checks, 0 failed)
+17: 1 checks, 0 failures
+17/25 Test #17: determinism ......................   Passed    0.07 sec
+test 18
+      Start 18: cli_headless_render
+
+18: Test command: <repo>\build\raytracer.exe "--headless" "--scene" "cornell" "--width" "96" "--height" "96" "--spp" "16" "--out" "cli_cornell.ppm"
+18: Working Directory: <repo>/build
+18: Test timeout computed to be: 10000000
+18: scene=cornell objects=8 lights=1 size=96x96 spp=16 nee=on
+18:   2/16 spp
+18:   4/16 spp
+18:   6/16 spp
+18:   8/16 spp
+18:   10/16 spp
+18:   12/16 spp
+18:   14/16 spp
+18:   16/16 spp
+18: time=0.11s  mean_linear_luminance=0.17758  nonfinite_pixels=0  discarded_samples=0
+18: wrote cli_cornell.ppm
+18/25 Test #18: cli_headless_render ..............   Passed    0.35 sec
+test 19
+      Start 19: cli_output_check
+
+19: Test command: <repo>\build\rt_tests.exe "check_ppm" "cli_cornell.ppm" "96" "96"
+19: Working Directory: <repo>/build
+19: Test timeout computed to be: 10000000
+19:   cli_cornell.ppm: 96x96 min=0 max=255 mean=72.78
+19: PASSED
+19/25 Test #19: cli_output_check .................   Passed    0.10 sec
+test 20
+      Start 20: cli_bad_scene_fails
+
+20: Test command: <repo>\build\raytracer.exe "--headless" "--scene" "does_not_exist.scene" "--out" "x.ppm"
+20: Working Directory: <repo>/build
+20: Test timeout computed to be: 10000000
+20: error: cannot open scene file 'does_not_exist.scene'
+20/25 Test #20: cli_bad_scene_fails ..............   Passed    0.21 sec
+test 21
+      Start 21: cli_rejects_spp_zero
+
+21: Test command: <repo>\build\raytracer.exe "--headless" "--scene" "cornell" "--spp" "0" "--out" "x.ppm"
+21: Working Directory: <repo>/build
+21: Test timeout computed to be: 15
+21: error: --spp must be a positive integer
+21: Usage: raytracer [options]
+21:   --headless            render without a window and write --out
+21:   --scene NAME|FILE     built-in scene name or path to a .scene file (default: materials)
+21:   --list-scenes         list built-in scenes
+21:   --spp N               samples per pixel (headless default 64; GUI: stop accumulating at N)
+21:   --width W --height H  image size (height defaults to width / scene aspect)
+21:   --depth D             max bounces (default: per scene)
+21:   --threads T           worker threads (default: all cores)
+21:   --seed S              RNG seed (default 1)
+21:   --no-nee              disable next-event estimation (pure BSDF sampling)
+21:   --clamp X             clamp per-sample radiance to X (biased firefly removal; default off)
+21:   --tonemap aces|reinhard|clamp   (default aces)
+21:   --exposure E          linear exposure multiplier (default 1)
+21:   --out FILE            output image, .png or .ppm (default render.png)
+21:   --frames N            GUI: exit automatically after N frames
+21:   --capture FILE        GUI: on exit, save the displayed OpenGL framebuffer to FILE (.png/.ppm)
+21: GUI controls: left-drag orbit, scroll zoom, WASD/QE move, 1-5 scenes, R reset view,
+21:               [ ] exposure, Space pause, P save PNG, Esc quit
+21/25 Test #21: cli_rejects_spp_zero .............   Passed    0.14 sec
+test 22
+      Start 22: cli_rejects_spp_negative
+
+22: Test command: <repo>\build\raytracer.exe "--headless" "--scene" "cornell" "--spp" "-5" "--out" "x.ppm"
+22: Working Directory: <repo>/build
+22: Test timeout computed to be: 15
+22: error: --spp must be a positive integer
+22: Usage: raytracer [options]
+22:   --headless            render without a window and write --out
+22:   --scene NAME|FILE     built-in scene name or path to a .scene file (default: materials)
+22:   --list-scenes         list built-in scenes
+22:   --spp N               samples per pixel (headless default 64; GUI: stop accumulating at N)
+22:   --width W --height H  image size (height defaults to width / scene aspect)
+22:   --depth D             max bounces (default: per scene)
+22:   --threads T           worker threads (default: all cores)
+22:   --seed S              RNG seed (default 1)
+22:   --no-nee              disable next-event estimation (pure BSDF sampling)
+22:   --clamp X             clamp per-sample radiance to X (biased firefly removal; default off)
+22:   --tonemap aces|reinhard|clamp   (default aces)
+22:   --exposure E          linear exposure multiplier (default 1)
+22:   --out FILE            output image, .png or .ppm (default render.png)
+22:   --frames N            GUI: exit automatically after N frames
+22:   --capture FILE        GUI: on exit, save the displayed OpenGL framebuffer to FILE (.png/.ppm)
+22: GUI controls: left-drag orbit, scroll zoom, WASD/QE move, 1-5 scenes, R reset view,
+22:               [ ] exposure, Space pause, P save PNG, Esc quit
+22/25 Test #22: cli_rejects_spp_negative .........   Passed    0.12 sec
+test 23
+      Start 23: cli_rejects_bad_extension
+
+23: Test command: <repo>\build\raytracer.exe "--headless" "--scene" "cornell" "--width" "4000" "--spp" "100000" "--out" "x.jpg"
+23: Working Directory: <repo>/build
+23: Test timeout computed to be: 15
+23: error: --out must end in .png or .ppm (got 'x.jpg')
+23: Usage: raytracer [options]
+23:   --headless            render without a window and write --out
+23:   --scene NAME|FILE     built-in scene name or path to a .scene file (default: materials)
+23:   --list-scenes         list built-in scenes
+23:   --spp N               samples per pixel (headless default 64; GUI: stop accumulating at N)
+23:   --width W --height H  image size (height defaults to width / scene aspect)
+23:   --depth D             max bounces (default: per scene)
+23:   --threads T           worker threads (default: all cores)
+23:   --seed S              RNG seed (default 1)
+23:   --no-nee              disable next-event estimation (pure BSDF sampling)
+23:   --clamp X             clamp per-sample radiance to X (biased firefly removal; default off)
+23:   --tonemap aces|reinhard|clamp   (default aces)
+23:   --exposure E          linear exposure multiplier (default 1)
+23:   --out FILE            output image, .png or .ppm (default render.png)
+23:   --frames N            GUI: exit automatically after N frames
+23:   --capture FILE        GUI: on exit, save the displayed OpenGL framebuffer to FILE (.png/.ppm)
+23: GUI controls: left-drag orbit, scroll zoom, WASD/QE move, 1-5 scenes, R reset view,
+23:               [ ] exposure, Space pause, P save PNG, Esc quit
+23/25 Test #23: cli_rejects_bad_extension ........   Passed    0.15 sec
+test 24
+      Start 24: cli_spp_error_message
+
+24: Test command: <repo>\build\raytracer.exe "--headless" "--spp" "0" "--out" "x.ppm"
+24: Working Directory: <repo>/build
+24: Test timeout computed to be: 10000000
+24: error: --spp must be a positive integer
+24: Usage: raytracer [options]
+24:   --headless            render without a window and write --out
+24:   --scene NAME|FILE     built-in scene name or path to a .scene file (default: materials)
+24:   --list-scenes         list built-in scenes
+24:   --spp N               samples per pixel (headless default 64; GUI: stop accumulating at N)
+24:   --width W --height H  image size (height defaults to width / scene aspect)
+24:   --depth D             max bounces (default: per scene)
+24:   --threads T           worker threads (default: all cores)
+24:   --seed S              RNG seed (default 1)
+24:   --no-nee              disable next-event estimation (pure BSDF sampling)
+24:   --clamp X             clamp per-sample radiance to X (biased firefly removal; default off)
+24:   --tonemap aces|reinhard|clamp   (default aces)
+24:   --exposure E          linear exposure multiplier (default 1)
+24:   --out FILE            output image, .png or .ppm (default render.png)
+24:   --frames N            GUI: exit automatically after N frames
+24:   --capture FILE        GUI: on exit, save the displayed OpenGL framebuffer to FILE (.png/.ppm)
+24: GUI controls: left-drag orbit, scroll zoom, WASD/QE move, 1-5 scenes, R reset view,
+24:               [ ] exposure, Space pause, P save PNG, Esc quit
+24/25 Test #24: cli_spp_error_message ............   Passed    0.12 sec
+test 25
+      Start 25: cli_ext_error_message
+
+25: Test command: <repo>\build\raytracer.exe "--headless" "--width" "4000" "--spp" "100000" "--out" "x.jpg"
+25: Working Directory: <repo>/build
+25: Test timeout computed to be: 15
+25: error: --out must end in .png or .ppm (got 'x.jpg')
+25: Usage: raytracer [options]
+25:   --headless            render without a window and write --out
+25:   --scene NAME|FILE     built-in scene name or path to a .scene file (default: materials)
+25:   --list-scenes         list built-in scenes
+25:   --spp N               samples per pixel (headless default 64; GUI: stop accumulating at N)
+25:   --width W --height H  image size (height defaults to width / scene aspect)
+25:   --depth D             max bounces (default: per scene)
+25:   --threads T           worker threads (default: all cores)
+25:   --seed S              RNG seed (default 1)
+25:   --no-nee              disable next-event estimation (pure BSDF sampling)
+25:   --clamp X             clamp per-sample radiance to X (biased firefly removal; default off)
+25:   --tonemap aces|reinhard|clamp   (default aces)
+25:   --exposure E          linear exposure multiplier (default 1)
+25:   --out FILE            output image, .png or .ppm (default render.png)
+25:   --frames N            GUI: exit automatically after N frames
+25:   --capture FILE        GUI: on exit, save the displayed OpenGL framebuffer to FILE (.png/.ppm)
+25: GUI controls: left-drag orbit, scroll zoom, WASD/QE move, 1-5 scenes, R reset view,
+25:               [ ] exposure, Space pause, P save PNG, Esc quit
+25/25 Test #25: cli_ext_error_message ............   Passed    0.14 sec
+
+100% tests passed out of 25
+
+Total Test time (real) =  19.84 sec
