@@ -1,0 +1,22 @@
+# Material showcase (same layout as the built-in "materials" scene).
+name materials-file
+aspect 16 9
+depth 12
+camera lookfrom 0 1.4 6.5 lookat 0 0.45 0 vfov 28
+background sky 0.51 0.51 0.54  0.21 0.33 0.57
+
+material ground  lambertian 0.45 0.45 0.45
+material sun     emissive   30 27 22
+material clay    lambertian 0.8 0.15 0.1
+material plastic pbr        0.1 0.3 0.85  0.0 0.3
+material glass   dielectric 1.5
+material gold    metal      1.0 0.78 0.34  0.3
+material mirror  metal      0.95 0.95 0.95 0.0
+
+sphere 0 -1000 0  1000  ground
+sphere 4 7 5      1     sun
+sphere -2.4 0.5 0 0.5   clay
+sphere -1.2 0.5 0 0.5   plastic
+sphere  0.0 0.5 0 0.5   glass
+sphere  1.2 0.5 0 0.5   gold
+sphere  2.4 0.5 0 0.5   mirror

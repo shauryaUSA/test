@@ -1,0 +1,34 @@
+[  3%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/context.c.obj
+[  6%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/init.c.obj
+[ 10%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/input.c.obj
+[ 13%] Building CXX object CMakeFiles/rtcore.dir/src/renderer.cpp.obj
+[ 16%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/monitor.c.obj
+[ 20%] Building CXX object CMakeFiles/rtcore.dir/src/scene_loader.cpp.obj
+[ 26%] Building CXX object CMakeFiles/rtcore.dir/src/image_io.cpp.obj
+[ 26%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/platform.c.obj
+[ 30%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/vulkan.c.obj
+[ 33%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/egl_context.c.obj
+[ 36%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/window.c.obj
+[ 40%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/osmesa_context.c.obj
+[ 43%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/null_monitor.c.obj
+[ 46%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/null_init.c.obj
+[ 50%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/null_window.c.obj
+[ 53%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/null_joystick.c.obj
+[ 56%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_module.c.obj
+[ 60%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_time.c.obj
+[ 66%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_thread.c.obj
+[ 66%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_init.c.obj
+[ 70%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_joystick.c.obj
+[ 73%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_window.c.obj
+[ 76%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/win32_monitor.c.obj
+[ 80%] Building C object _deps/glfw-build/src/CMakeFiles/glfw.dir/wgl_context.c.obj
+[ 83%] Linking C static library libglfw3.a
+[ 83%] Built target glfw
+[ 86%] Linking CXX static library librtcore.a
+[ 86%] Built target rtcore
+[ 90%] Building CXX object CMakeFiles/raytracer.dir/src/main.cpp.obj
+[ 93%] Building CXX object CMakeFiles/rt_tests.dir/tests/test_main.cpp.obj
+[ 96%] Linking CXX executable raytracer.exe
+[ 96%] Built target raytracer
+[100%] Linking CXX executable rt_tests.exe
+[100%] Built target rt_tests

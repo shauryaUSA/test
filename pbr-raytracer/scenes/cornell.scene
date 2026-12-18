@@ -1,0 +1,24 @@
+# Cornell box (same as the built-in "cornell" scene).
+# Format: see README.md, "Scene files".
+name cornell
+aspect 1 1
+depth 16
+camera lookfrom 278 278 -800 lookat 278 278 0 vfov 40
+background constant 0 0 0
+
+material red    lambertian 0.65 0.05 0.05
+material white  lambertian 0.73 0.73 0.73
+material green  lambertian 0.12 0.45 0.15
+material light  emissive   15 15 15
+material glass  dielectric 1.5
+material alu    metal      0.91 0.92 0.92 0.2
+
+quad 555 0 0      0 555 0     0 0 555    red     # appears on the left
+quad 0 0 0        0 555 0     0 0 555    green
+quad 343 554 332  -130 0 0    0 0 -105   light   # faces down (cross(u,v) = -y)
+quad 0 0 0        555 0 0     0 0 555    white
+quad 555 555 555  -555 0 0    0 0 -555   white
+quad 0 0 555      555 0 0     0 555 0    white
+
+sphere 185 100 200  100  glass
+sphere 380 120 380  120  alu
