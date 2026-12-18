@@ -1,0 +1,48 @@
+# Verbatim copy of the original schema.yaml from commit 25317ab (no namespace,
+# legacy short forms). Kept to prove the generator stays backward compatible.
+enums:
+  MessageType:
+    LoginRequest: 76
+    NewOrder: 38
+    Logout: 88
+
+messages:
+  LoginRequest:
+    - name: MessageType
+      type: uint8_t
+      value: enums.MessageType.LoginRequest
+    - name: Username
+      type: char[10]
+    - name: Password
+      type: char[10]
+
+  NewOrder:
+    - name: MessageType
+      type: uint8_t
+      value: enums.MessageType.NewOrder
+    - name: ClOrdID
+      type: char[20]
+    - name: OptionalFields
+      type: bitfield
+      fields:
+        - name: Price
+          type: uint64_t
+        - name: ExpireTime
+          type: uint32_t
+    - name: Instruments
+      type: group
+      count: uint8_t
+      fields:
+        - name: Side
+          type: char
+        - name: Symbol
+          type: char[8]
+        - name: OrderQty
+          type: uint32_t
+
+  Logout:
+    - name: MessageType
+      type: uint8_t
+      value: enums.MessageType.Logout
+    - name: Reason
+      type: char[10]
