@@ -1,14 +1,46 @@
+# Order-entry protocol in the style of a BOE-like binary protocol.
+# See README.md ("Schema format reference") for every key used here.
+
+namespace: boe
+endian: little            # default byte order for all multi-byte integers
+
+constants:
+  StartOfMessage:
+    type: uint16_t
+    value: 0xBABA
+
 enums:
-  MessageType:
+  MessageType:            # short form: underlying type defaults to uint8_t
     LoginRequest: 76
     NewOrder: 38
     Logout: 88
+  Side:
+    Buy: 49               # '1'
+    Sell: 50              # '2'
+  TimeInForce:            # long form with an explicit underlying type
+    type: uint16_t
+    values:
+      Day: 0
+      IOC: 3
+      GTD: 6
+
+# Fields prepended to every message.
+header:
+  - name: StartOfMessage
+    type: uint16_t
+    value: constants.StartOfMessage
+  - name: MessageLength
+    type: length
+    encoding: uint16_t
+    includes_self: true   # counts from the first byte of MessageLength to the end of the message
 
 messages:
   LoginRequest:
     - name: MessageType
       type: uint8_t
       value: enums.MessageType.LoginRequest
+    - name: SequenceNumber
+      type: uint32_t
     - name: Username
       type: char[10]
     - name: Password
@@ -16,8 +48,10 @@ messages:
 
   NewOrder:
     - name: MessageType
-      type: uint8_t
+      type: MessageType
       value: enums.MessageType.NewOrder
+    - name: SequenceNumber
+      type: uint32_t
     - name: ClOrdID
       type: char[20]
     - name: OptionalFields
@@ -27,12 +61,17 @@ messages:
           type: uint64_t
         - name: ExpireTime
           type: uint32_t
+        - name: TimeInForce
+          type: TimeInForce
+        - name: Account
+          type: char[4]
     - name: Instruments
       type: group
       count: uint8_t
+      max_count: 10
       fields:
         - name: Side
-          type: char
+          type: Side
         - name: Symbol
           type: char[8]
         - name: OrderQty
@@ -42,5 +81,7 @@ messages:
     - name: MessageType
       type: uint8_t
       value: enums.MessageType.Logout
+    - name: SequenceNumber
+      type: uint32_t
     - name: Reason
       type: char[10]

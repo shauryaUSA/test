@@ -1,0 +1,12 @@
+$ cmake -S . -B <build> -DPython3_EXECUTABLE=<repo>/.venv/Scripts/python -G MinGW Makefiles
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: <home>/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/c++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Python3: <repo>/.venv/Scripts/python (found version "3.14.7") found components: Interpreter
+-- Configuring done (8.5s)
+-- Generating done (1.0s)
+-- Build files have been written to: <build>
+exit=0

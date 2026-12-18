@@ -1,0 +1,13 @@
+# Build output
+/build/
+/build-*/
+*.exe
+*.o
+*.obj
+test_runner
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
