@@ -1,0 +1,6 @@
+$ grep -H CXX_FLAGS <build>/CMakeFiles/test_codec.dir/flags.make <build>/CMakeFiles/test_features.dir/flags.make <build>/CMakeFiles/test_legacy.dir/flags.make <build>/CMakeFiles/header_check_main.dir/flags.make
+<build>/CMakeFiles/test_codec.dir/flags.make:CXX_FLAGS = -std=c++17 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wcast-qual -Wuseless-cast -Wduplicated-cond -Wlogical-op
+<build>/CMakeFiles/test_features.dir/flags.make:CXX_FLAGS = -std=c++17 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wcast-qual -Wuseless-cast -Wduplicated-cond -Wlogical-op
+<build>/CMakeFiles/test_legacy.dir/flags.make:CXX_FLAGS = -std=c++17 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wcast-qual -Wuseless-cast -Wduplicated-cond -Wlogical-op
+<build>/CMakeFiles/header_check_main.dir/flags.make:CXX_FLAGS = -std=c++17 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wcast-qual -Wuseless-cast -Wduplicated-cond -Wlogical-op
+exit=0
